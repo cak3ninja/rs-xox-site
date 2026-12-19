@@ -1,0 +1,119 @@
+/* Text pages (privacy policy) in the landing style. */
+
+.intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 72px 6% 64px;
+  border-bottom: 2px solid;
+  background: #fff3d9;
+}
+/* The landing's sunburst, fading out towards the text */
+.intro::before, .intro::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.intro::before {
+  z-index: -2;
+  left: 85%;
+  top: 50%;
+  width: 260vmax;
+  height: 260vmax;
+  transform: translate(-50%, -50%);
+  background:
+    repeating-linear-gradient(135deg, #fffbeb50 0 1px, transparent 1px 6px),
+    repeating-conic-gradient(from -7deg,
+      #ffd0b6 0deg 12deg, #fff3da 12.1deg 22.5deg,
+      #ffe2a6 22.6deg 34deg, #fff3da 34.1deg 45deg,
+      #c7e7dd 45.1deg 57deg, #fff3da 57.1deg 67.5deg,
+      #e0d7ef 67.6deg 79deg, #fff3da 79.1deg 90deg);
+}
+.intro::after {
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #fff5e0 30%, #fff5e0d0 55%, transparent);
+}
+.intro > * { max-width: 820px; margin-inline: auto; }
+.intro h1 {
+  margin-block: 24px 20px;
+  font: bold clamp(40px, 6vw, 76px)/1 Arial, sans-serif;
+  letter-spacing: -.065em;
+}
+.intro p {
+  font-size: clamp(19px, 1.6vw, 23px);
+  line-height: 1.4;
+  letter-spacing: -.4px;
+}
+.stamp {
+  display: inline-block;
+  margin-top: 26px;
+  padding: 8px 14px 9px;
+  border: 2px solid;
+  border-radius: 6px;
+  font: var(--mono);
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+
+/* The policy itself: numbered cards like How it works */
+
+.policy {
+  max-width: 820px;
+  margin: auto;
+  padding: 64px 0 96px;
+  width: 88%;
+  counter-reset: part;
+}
+.policy article {
+  margin-bottom: 32px;
+  padding-bottom: 26px;
+  border: 3px solid;
+  background: var(--paper);
+  box-shadow: 4px 4px;
+  counter-increment: part;
+}
+.policy article::before {
+  content: counter(part, decimal-leading-zero);
+  display: inline-block;
+  padding: 9px 26px 10px 16px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 16px/1.2 "Courier New", monospace;
+  letter-spacing: 1px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+.policy h2 {
+  margin: 14px 0 10px;
+  padding: 0 clamp(18px, 3vw, 32px);
+  font: bold italic clamp(24px, 2.6vw, 32px)/1.1 Arial, sans-serif;
+  letter-spacing: -.045em;
+}
+.policy p, .policy ul {
+  margin: 12px 0 0;
+  padding: 0 clamp(18px, 3vw, 32px);
+  font: 18px/1.55 Arial, sans-serif;
+  color: var(--muted);
+}
+.policy ul { padding-left: calc(clamp(18px, 3vw, 32px) + 22px); }
+.policy li { margin-top: 8px; }
+.policy li::marker { color: var(--red); }
+.policy strong { color: var(--ink); }
+.policy a, .intro a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+.policy a:hover, .intro a:hover { color: var(--red); }
+
+@media (max-width: 820px) {
+  .intro { padding: 48px 5% 44px; }
+  .intro::before { left: 100%; }
+  .intro::after { background: linear-gradient(90deg, #fff5e0 45%, #fff5e0d8); }
+  .policy { padding: 44px 0 64px; width: 90%; }
+  .policy article { margin-bottom: 24px; }
+  .policy p, .policy ul { font-size: 17px; }
+}

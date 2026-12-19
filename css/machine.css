@@ -1,0 +1,208 @@
+/*
+ * The playable drum machine in the hero.
+ * The screen is a screenshot of the app (img/seq.webp); transparent buttons
+ * are laid over it, so the percentages below match that image. Re-check them
+ * whenever the screenshot changes.
+ */
+
+.machine {
+  position: relative;
+  width: clamp(318px, 24vw, 378px);
+  isolation: isolate;
+  container-type: inline-size;
+  transform: rotate(3deg);
+  color: #fff1cf;
+  font: var(--mono);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  filter:
+    drop-shadow(-2px 4px 1px #40201155)
+    drop-shadow(-14px 14px 0 #5b311833)
+    drop-shadow(-6px 8px 10px #68321722);
+}
+
+/* Red case with notched edges and a darker side face */
+.machine::before, .machine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(0 3%, 5% 0, 15% 0, 18% 1.6%, 48% 1.6%, 51% 3.6%, 74% 3.6%, 77% 1%, 96% 1%, 100% 3%,
+    100% 97%, 96% 100%, 82% 100%, 79% 98.6%, 43% 98.6%, 40% 97%, 22% 97%, 19% 100%, 5% 100%, 0 97%);
+  background: linear-gradient(115deg, #cc412c, #be3626 43%, #b93020 74%, #c53a2a);
+  box-shadow: inset 2px 0 #ff9a52, inset -2px 0 #a1230e;
+}
+.machine::before {
+  z-index: -2;
+  background: linear-gradient(#dc4617, #8d1c09 30%, #c73112 65%, #771a0d);
+  transform: translate(-2.7cqw, 1.8cqw);
+}
+
+/* Screws */
+.rim {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 9cqw;
+  padding: 1cqw 4cqw 0;
+}
+.rim.foot { padding: 0 4cqw 1cqw; }
+.rim::before, .rim::after {
+  content: "";
+  width: 6cqw;
+  height: 6cqw;
+  border-radius: 50%;
+  background: radial-gradient(#371b12 32%, #ffdf82 36%, #e89c37 68%);
+  box-shadow: -.4cqw .5cqw #8b220b;
+}
+
+.window {
+  width: 97%;
+  margin: auto;
+  aspect-ratio: 919 / 1780;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.screen {
+  --red: #c13625;
+  --lcd: #bacc92;
+
+  position: relative;
+  width: 100%;
+  aspect-ratio: 919 / 1900;
+  container-type: inline-size;
+  background: url("../img/seq.webp") 0 -10.8814cqw / 100% auto no-repeat;
+  letter-spacing: 0;
+}
+
+/* Hit areas */
+.screen button {
+  position: relative;
+  border-radius: 2cqw;
+  touch-action: manipulation;
+}
+.screen button:enabled:active { background-color: #0002; translate: 0 .3cqw; }
+.screen button:disabled { background-color: #140e0c77; cursor: not-allowed; }
+.screen button:focus-visible, .dial:focus-within { outline: 2px solid deepskyblue; }
+
+.panel, .tracks, .steps, .bars { position: absolute; display: grid; }
+.screen :is(#tempo, #solo, #mute), #track, .dial { position: absolute; }
+
+/* LCD: tempo and step meter */
+#tempo { left: 6%; top: 8.7%; width: 30%; height: 4.3%; text-align: left; }
+#bpm:not(:empty), #track:not(:empty) {
+  display: block;
+  width: 13cqw;
+  margin-left: 1.6cqw;
+  background: var(--lcd);
+  color: #232716;
+  font: 900 4cqw monospace;
+}
+.bars {
+  left: 41.2%;
+  top: 10.6%;
+  width: 50.5%;
+  height: 4.9%;
+  grid-template-columns: repeat(16, 1fr);
+  align-items: end;
+  gap: .65cqw;
+  background: var(--lcd);
+}
+.bars i { background: #32381c; }
+.bars i.now { height: 100% !important; }
+
+/* Transport row and track pads */
+.panel, .tracks {
+  left: 4.7%;
+  width: 90.7%;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5cqw;
+}
+.panel { top: 21.32%; height: 6.1%; }
+#run[aria-pressed="true"] {
+  background: linear-gradient(#c8f938, #a5e618);
+  box-shadow: inset 0 0 0 .5cqw #202016;
+}
+#run[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 29% 37%;
+  background: #222;
+}
+#save.saved { background: #97ff484d; }
+
+.tracks { top: 34.25%; height: 16%; row-gap: 1.65cqw; }
+/* The screenshot shows BD selected; hide that when another track is. */
+.tracks button:first-child[aria-pressed="false"] { outline: 1.1cqw solid var(--red); outline-offset: -.25cqw; }
+.tracks button:not(:first-child)[aria-pressed="true"] { outline: .6cqw solid #fff0d4; }
+
+/* Selected track name, knobs, solo and mute */
+#track { top: 54.6%; left: 4.5%; }
+#track:not(:empty) {
+  width: 44cqw;
+  margin: 0;
+  background: var(--red);
+  color: #fff0da;
+  font-size: 3.4cqw;
+}
+.dial { top: 57.64%; width: 19%; aspect-ratio: 1; }
+.dial:first-child { left: 5.7%; }
+.dial:nth-child(2) { left: 33.6%; }
+.dial:last-child { left: 61.55%; }
+.dial input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: none;
+}
+/* A knob cut from the screenshot, rotated to the current value */
+.dial b {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: url("../img/seq.webp") -35.87cqw -132.29cqw / 100cqw auto;
+  transform: rotate(var(--angle));
+}
+#solo, #mute { left: 84.2%; top: 57.1%; width: 11.2%; height: 5.6%; }
+#mute { top: 63.24%; }
+
+/* Step grid */
+.steps {
+  left: 4.73%;
+  top: 75.55%;
+  width: 90.65%;
+  height: 14.95%;
+  grid-template-columns: repeat(4, 1fr) 1.05cqw repeat(4, 1fr);
+  gap: 3.6cqw .8cqw;
+}
+.steps::before, .steps::after { content: ""; grid-column: 5; grid-row: 1; }
+.steps::after { grid-row: 2; }
+.steps button.now { outline: .7cqw solid #222; outline-offset: -.7cqw; }
+
+/* Green LEDs */
+:is(#solo, #mute)[aria-pressed="true"]::after,
+.steps button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  width: 2.45cqw;
+  height: 2.45cqw;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: #abf800;
+  box-shadow: 0 0 1.3cqw #b1ff00;
+}
+.steps button[aria-pressed="true"]::after { top: 22%; width: 2.95cqw; height: 2.95cqw; }
+
+/* Tempo dialog */
+#speed { width: 85%; padding: 5cqw; font-size: 4cqw; text-align: center; }
+#speed input { display: block; width: 100%; margin: 5cqw 0; accent-color: var(--red); }
+
+@media (max-width: 820px) {
+  .machine { width: min(100%, 405px); transform: none; }
+}

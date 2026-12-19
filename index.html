@@ -1,20 +1,184 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RS-XOX</title>
-  <link rel="stylesheet" href="style.css">
+  <title>RS-XOX • Pocket drum machine</title>
+  <meta name="description" content="RS-XOX is a pocket drum machine for iOS and Android: a 16-step sequencer, live pads and pattern chains. Try the sequencer right in your browser.">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/landing.css">
+  <link rel="stylesheet" href="css/machine.css">
 </head>
-<body>
-  <nav><a href="./">Home</a><a href="privacy.html">Privacy Policy</a></nav>
-  <h1>RS-XOX</h1>
-  <p>A drum machine for iOS and Android: eight voices, a 16-step sequencer and per-voice level, tone and decay.</p>
+<body id="top">
+<header>
+  <a class="logo" href="#top"><img src="img/logo.svg" alt="" width="44" height="44">RS-XOX</a>
+  <nav>
+    <a href="#how">How it works</a>
+    <a href="#faq">FAQ</a>
+    <button class="btn dark" id="get-app">Get the app ↗</button>
+  </nav>
+</header>
 
-  <h2>Support</h2>
-  <p>Questions, bug reports or feedback: <a href="mailto:vslstgv@gmail.com">vslstgv@gmail.com</a>.
-  Please mention your device model and OS version when reporting a problem.</p>
+<main>
+  <div class="hero">
+    <div class="copy">
+      <div class="mono">Pocket drum machine</div>
+      <h1 aria-label="RS-XOX">
+        <svg viewBox="0 0 50 10" aria-hidden="true">
+          <path d="M0 0H7V1H8V5H6V6H7V7H8V10H5V8H4V7H3V10H0ZM3 2V4H5V2Z"/>
+          <path transform="translate(9)" d="M1 0H8V2H3V4H7V5H8V9H7V10H0V8H5V6H1V5H0V1H1Z"/>
+          <path transform="translate(18)" fill="#e43825" d="M0 4H5V6H0Z"/>
+          <path transform="translate(24)" d="M0 0H3V2H5V0H8V3H7V4H6V6H7V7H8V10H5V8H3V10H0V7H1V6H2V4H1V3H0Z"/>
+          <path transform="translate(33)" d="M1 0H7V1H8V9H7V10H1V9H0V1H1ZM3 2V8H5V2Z"/>
+          <path transform="translate(42)" d="M0 0H3V2H5V0H8V3H7V4H6V6H7V7H8V10H5V8H3V10H0V7H1V6H2V4H1V3H0Z"/>
+        </svg>
+      </h1>
+      <p>Drum machine in your pocket</p>
+      <div class="actions">
+        <button class="btn dark" id="play"></button>
+        <button class="btn" id="shuffle">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="4" stroke="currentColor" stroke-width="2.4" fill="none"/>
+            <circle cx="7" cy="7" r="1.8"/><circle cx="17" cy="7" r="1.8"/><circle cx="12" cy="12" r="1.8"/>
+            <circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/>
+          </svg>
+          Randomize
+        </button>
+      </div>
+      <small>
+        <svg width="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8a8 8 0 0116 0v8h-5V9h3a6 6 0 00-12 0h3v7H2z"/></svg>
+        Sound on for the full experience
+      </small>
+    </div>
 
-  <footer>© 2026 Vasilii Stiagov</footer>
+    <div class="stage">
+      <div class="hint">
+        <svg viewBox="0 0 84 58" aria-hidden="true"><path d="M5 54Q14 7 77 9L61 2M77 9L64 22" stroke="currentColor" stroke-width="3" fill="none"/></svg>
+        Tap the pads!
+      </div>
+      <svg class="rays" viewBox="0 0 70 70" aria-hidden="true"><path d="M0 36L9 0l11 3L6 38zm15 8L53 9l7 10-41 30zm10 13L68 45l1 12-44 5z"/></svg>
+
+      <!-- Buttons, knobs and LEDs are created by js/beat.js; machine.css places them over the screenshot. -->
+      <div class="machine">
+        <div class="rim"></div>
+        <div class="window">
+          <div class="screen">
+            <button id="tempo" aria-label="Set tempo" title="Set tempo"><span id="bpm"></span></button>
+            <div class="bars"></div>
+            <div class="panel">
+              <button id="run" aria-label="Play"></button>
+              <button id="save" aria-label="Save pattern"></button>
+              <button id="dice" aria-label="Randomize pattern"></button>
+              <button id="clear" aria-label="Clear track"></button>
+            </div>
+            <div class="seq">
+              <button id="solo" aria-label="Solo"></button>
+              <button id="mute" aria-label="Mute"></button>
+              <div id="track"></div>
+              <div class="dials"></div>
+              <div class="steps"></div>
+              <div class="tracks"></div>
+            </div>
+            <dialog id="speed">
+              <form method="dialog">
+                <label>Tempo <output>128</output> BPM
+                  <input type="range" min="40" max="240" value="128" aria-label="BPM">
+                </label>
+                <button class="btn dark">Done</button>
+              </form>
+            </dialog>
+          </div>
+        </div>
+        <div class="rim foot"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="belt">16 STEPS <b>✳</b> LIVE PADS <b>✳</b> PATTERN CHAINS <b>✳</b> TEMPO CONTROL <b>✳</b> RANDOMIZE</div>
+
+<section id="how">
+  <h2>How it works</h2>
+  <div class="features">
+    <article>
+      <b>01 / SEQ</b>
+      <img src="img/manual-seq.webp" width="640" height="640" loading="lazy" alt="A finger taps a step on the looping drum machine">
+      <h3>Build a loop</h3>
+      <p>Pick BD and tap steps 1, 5, 9 and 13. Switch to SD, add hits on 5 and 13, then press Play.</p>
+    </article>
+    <article>
+      <b>02 / LIVE</b>
+      <img src="img/manual-live.webp" width="640" height="640" loading="lazy" alt="A DJ in a baseball cap, hoodie and headphones plays the drum pads">
+      <h3>Play by hand</h3>
+      <p>Open Live in the app and tap a pad to play it. Try a quick snare roll over the last beat.</p>
+    </article>
+    <article>
+      <b>03 / CHAIN</b>
+      <img src="img/manual-chain.webp" width="640" height="640" loading="lazy" alt="Cassette tapes illustrate patterns playing in sequence">
+      <h3>Arrange a song</h3>
+      <p>In Chain, line up your saved patterns. Repeat the groove three times, then play the fill once.</p>
+    </article>
+  </div>
+  <div class="battery">
+    <svg viewBox="0 0 84 52" fill="none" aria-hidden="true">
+      <g transform="rotate(-9 42 26)" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+        <g id="cell">
+          <rect x="10" y="6" width="56" height="17" rx="3"/>
+          <path d="M66 10h5v9h-5M47 6v17"/>
+          <path d="M12 8h34v13H12z"/>
+          <path d="M18 14h9" stroke="var(--paper)"/>
+          <path d="M52 14h9m-4.5-4.5v9"/>
+        </g>
+        <use href="#cell" transform="translate(81 52) rotate(180)"/>
+      </g>
+    </svg>
+    Batteries included!
+  </div>
+</section>
+
+<section id="faq">
+  <h2>FAQ</h2>
+  <details>
+    <summary>What can I try here?</summary>
+    <p>The web demo has three synthesized drums (BD kick, SD snare and CH closed hi-hat). Press Play, select a track and toggle steps as it loops. CLR clears the selected track. Tap the BPM display to change tempo. Randomize replaces all three tracks.</p>
+  </details>
+  <details>
+    <summary>Can I save my beat?</summary>
+    <p>Tap the disk to save your beat in this browser.</p>
+  </details>
+  <details>
+    <summary>Where can I get RS-XOX?</summary>
+    <p>The app is coming to iOS and Android. Store links will appear here when it launches.</p>
+  </details>
+  <details>
+    <summary>Does the app collect my data?</summary>
+    <p>No accounts, no ads and no personal data. The app sends anonymous usage statistics and crash reports so bugs get fixed. Details are in the <a href="privacy.html">privacy policy</a>.</p>
+  </details>
+  <details>
+    <summary>Found a bug or have an idea?</summary>
+    <p>Write to <a href="mailto:vslstgv@gmail.com">vslstgv@gmail.com</a>. If something breaks, mention your device model and OS version.</p>
+  </details>
+</section>
+
+<footer>
+  <b>RS-XOX</b>
+  <div class="links">
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="mailto:vslstgv@gmail.com">Support</a>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+<dialog id="app">
+  <div class="mono">RS-XOX</div>
+  <h3>Coming soon</h3>
+  <p>RS-XOX is coming to iOS and Android. For now, try the 16-step sequencer right here.</p>
+  <button class="btn dark" id="try-demo">Try the sequencer ↓</button>
+</dialog>
+
+<script src="js/beat.js"></script>
+<script src="js/landing.js"></script>
 </body>
 </html>
