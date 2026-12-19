@@ -7,7 +7,8 @@
 
 .machine {
   position: relative;
-  width: clamp(318px, 24vw, 378px);
+  /* The rotated case is ~2.12 times as tall as it is wide; fit it into the hero. */
+  width: clamp(200px, min(24vw, (var(--room, 100svh) - 96px) / 2.12), 378px);
   isolation: isolate;
   container-type: inline-size;
   transform: rotate(3deg);
@@ -83,7 +84,9 @@
 }
 .screen button:enabled:active { background-color: #0002; translate: 0 .3cqw; }
 .screen button:disabled { background-color: #140e0c77; cursor: not-allowed; }
-.screen button:focus-visible, .dial:focus-within { outline: 2px solid deepskyblue; }
+.screen button:focus-visible { outline: 2px solid deepskyblue; }
+/* Keyboard focus only: a click or drag on a knob must not frame it. */
+.dial:has(input:focus-visible) b { outline: 2px solid deepskyblue; outline-offset: 2px; }
 
 .panel, .tracks, .steps, .bars { position: absolute; display: grid; }
 .screen :is(#tempo, #solo, #mute), #track, .dial { position: absolute; }

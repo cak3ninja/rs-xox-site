@@ -43,9 +43,11 @@ main::before {
   align-items: center;
   width: 86%;
   max-width: 1280px;
-  min-height: clamp(670px, 51vw, 790px);
+  /* Room under the header (86px) that still leaves the belt (76px) on the first screen */
+  --room: calc(100svh - 162px);
+  min-height: min(clamp(670px, 51vw, 790px), var(--room));
   margin: auto;
-  padding: 54px 0 66px;
+  padding: 40px 0 56px;
 }
 .hero h1 { margin: 28px 0 24px; }
 .hero h1 svg { width: 98%; fill-rule: evenodd; }
