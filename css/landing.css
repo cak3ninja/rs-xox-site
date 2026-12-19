@@ -45,7 +45,7 @@ main::before {
   max-width: 1280px;
   /* Room under the header (86px) that still leaves the belt (76px) on the first screen */
   --room: calc(100svh - 162px);
-  min-height: min(clamp(670px, 51vw, 790px), var(--room));
+  min-height: var(--room);
   margin: auto;
   padding: 40px 0 56px;
 }
