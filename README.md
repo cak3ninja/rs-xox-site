@@ -1,7 +1,7 @@
 # RS-XOX site
 
 Landing page and privacy policy for the RS-XOX drum machine app, served by GitHub Pages from `main`:
-https://cak3ninja.github.io/rs-xox-site/
+https://rsxox.xyz/ (custom domain from `CNAME`; DNS at GoDaddy)
 
 Plain static files, no build step. Preview locally:
 
