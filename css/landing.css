@@ -190,6 +190,8 @@ section p { font: 19px/1.55 Arial, sans-serif; color: var(--muted); }
 /* FAQ */
 
 #faq { border-top: 2px solid; }
+#support { border-top: 2px solid; }
+#support p { max-width: 760px; margin-top: 15px; }
 details { padding: 24px 0; border-bottom: 1px solid; }
 summary {
   cursor: pointer;
