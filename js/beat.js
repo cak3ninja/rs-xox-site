@@ -417,8 +417,6 @@ function strike(hits, length) {
 // ---- Keys ----
 
 function showTransport() {
-  const icon = playing ? 'M3 3H17V17H3Z' : 'M4 1L19 10L4 19Z';
-  $('#play').innerHTML = `<svg viewBox="0 0 20 20"><path d="${icon}"/></svg>${playing ? 'Stop demo' : 'Play demo'}`;
   $('.screen').classList.toggle('playing', playing);
   $('#run').setAttribute('aria-pressed', playing);
   $('#run').classList.toggle('sunk', playing);
@@ -427,7 +425,7 @@ function showTransport() {
   draw();
 }
 
-$('#play').onclick = $('#run').onclick = () => {
+$('#run').onclick = () => {
   startAudio();
   playing = !playing;
   if (playing) {
@@ -461,7 +459,7 @@ const CHANCES = [
   (i) => (i % 8 === 4 ? 0.85 : 0.08),
   (i) => (i % 2 === 0 ? 0.75 : 0.25),
 ];
-$('#shuffle').onclick = $('#dice').onclick = () => {
+$('#dice').onclick = () => {
   pattern = CHANCES.map((chance) => steps.map((_, i) => (Math.random() < chance(i) ? MAX : 0)));
   face = 1 + ((face + Math.floor(Math.random() * 5)) % 6);
   drawDie(face);

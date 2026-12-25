@@ -19,7 +19,6 @@
     <a href="#how">How it works</a>
     <a href="#faq">FAQ</a>
     <a href="#support">Support</a>
-    <button class="btn dark" id="get-app">Get the app ↗</button>
   </nav>
 </header>
 
@@ -38,30 +37,13 @@
         </svg>
       </h1>
       <p>Drum machine in your pocket</p>
-      <div class="actions">
-        <button class="btn dark" id="play"></button>
-        <button class="btn" id="shuffle">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="2" y="2" width="20" height="20" rx="4" stroke="currentColor" stroke-width="2.4" fill="none"/>
-            <circle cx="7" cy="7" r="1.8"/><circle cx="17" cy="7" r="1.8"/><circle cx="12" cy="12" r="1.8"/>
-            <circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/>
-          </svg>
-          Randomize
-        </button>
+      <div class="stores">
+        <a href="https://apps.apple.com/app/id6845004952"><img src="img/app-store.svg" alt="Download on the App Store" width="144" height="48"></a>
+        <span>Coming soon to Google Play</span>
       </div>
-      <small>
-        <svg width="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8a8 8 0 0116 0v8h-5V9h3a6 6 0 00-12 0h3v7H2z"/></svg>
-        Sound on for the full experience
-      </small>
     </div>
 
     <div class="stage">
-      <div class="hint">
-        <svg viewBox="0 0 84 58" aria-hidden="true"><path d="M5 54Q14 7 77 9L61 2M77 9L64 22" stroke="currentColor" stroke-width="3" fill="none"/></svg>
-        Tap the pads!
-      </div>
-      <svg class="rays" viewBox="0 0 70 70" aria-hidden="true"><path d="M0 36L9 0l11 3L6 38zm15 8L53 9l7 10-41 30zm10 13L68 45l1 12-44 5z"/></svg>
-
       <!-- The app's SEQ screen, drawn in dp (1px here = 1dp there) and scaled to fit. Pads, knobs and
            steps are created by js/beat.js. Synced with the app by its /update-landing skill. -->
       <div class="machine">
@@ -178,7 +160,7 @@
   <h2>FAQ</h2>
   <details>
     <summary>What can I try here?</summary>
-    <p>The web demo has three synthesized drums (BD kick, SD snare and CH closed hi-hat). Press Play, select a track and toggle steps as it loops. Hold a step to set how hard it hits. CLR clears the selected track. Tap the BPM display to change tempo. Randomize replaces all three tracks.</p>
+    <p>The web demo has three synthesized drums (BD kick, SD snare and CH closed hi-hat). Press Play, select a track and toggle steps as it loops. Hold a step to set how hard it hits. CLR clears the selected track. Tap the BPM display to change tempo. The dice key replaces all three tracks.</p>
   </details>
   <details>
     <summary>Can I save my beat?</summary>
@@ -186,7 +168,7 @@
   </details>
   <details>
     <summary>Where can I get RS-XOX?</summary>
-    <p>The app is coming to iOS and Android. Store links will appear here when it launches.</p>
+    <p>On iPhone, get it from the <a href="https://apps.apple.com/app/id6845004952">App Store</a>. The Android version is coming soon to Google Play.</p>
   </details>
   <details>
     <summary>Does the app collect my data?</summary>
@@ -210,16 +192,9 @@
     <a href="#support">Support</a>
     <a href="#top">Back to top ↑</a>
   </div>
+  <p class="legal">Apple and the Apple Logo are trademarks of Apple Inc., registered in the U.S. and other countries. Google Play is a trademark of Google LLC.</p>
 </footer>
 
-<dialog id="app">
-  <div class="mono">RS-XOX</div>
-  <h3>Coming soon</h3>
-  <p>RS-XOX is coming to iOS and Android. For now, try the 16-step sequencer right here.</p>
-  <button class="btn dark" id="try-demo">Try the sequencer ↓</button>
-</dialog>
-
 <script src="js/beat.js"></script>
-<script src="js/landing.js"></script>
 </body>
 </html>

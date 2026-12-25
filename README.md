@@ -11,19 +11,21 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 | Path | What |
 | --- | --- |
-| `index.html` | Landing: hero with the playable demo, How it works, FAQ, "Get the app" dialog |
+| `index.html` | Landing: hero with the playable demo, How it works, FAQ. Store links are in the hero and the FAQ |
 | `privacy.html` | Privacy policy. Its URL is in the App Store and Google Play listings: keep the path |
-| `css/base.css` | Shared by both pages: fonts, colours, header, buttons, footer, dialogs |
+| `css/base.css` | Shared by both pages: fonts, colours, header, buttons, footer |
 | `css/landing.css` | Landing sections |
 | `css/machine.css` | The drum machine, drawn in CSS: 1px is 1dp of the app |
 | `css/policy.css` | Privacy policy page |
 | `js/beat.js` | Web Audio drums (BD, SD, CH), sequencer, LCD and controls of the demo |
-| `js/landing.js` | "Get the app" dialog |
 | `.app-design` | Commit of the app the demo was last synced with |
 | `fonts/` | Press Start 2P, SIL OFL 1.1: keep the licence next to the font |
 
 The demo follows the app's SEQ screen: run `/update-landing` in the app's repo after a redesign.
 It keeps the last beat in `localStorage` under `rs-xox-seq-v2` (and still reads `rs-xox-seq-v1`).
 
-When the app ships, put the store links in the "Get the app" dialog and the FAQ.
+`img/app-store.svg` is Apple's own badge: use it as is, by the
+[guidelines](https://developer.apple.com/app-store/marketing/guidelines/).
+When the app is on Google Play, replace "Coming soon to Google Play" in the hero with Google's official badge,
+after Apple's and no smaller, and update the FAQ.
 If the app's analytics change, update `privacy.html`, its effective date and the FAQ answer about data.
