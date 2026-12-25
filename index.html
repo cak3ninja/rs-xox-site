@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf5e6">
   <title>RS-XOX • Pocket drum machine</title>
-  <meta name="description" content="RS-XOX is a pocket drum machine for iOS and Android: a 16-step sequencer, live pads and pattern chains. Try the sequencer right in your browser.">
+  <meta name="description" content="RS-XOX is a pocket drum machine for iOS and Android: a 16-step sequencer, live pads and beats made of loops. Try the sequencer right in your browser.">
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/base.css">
@@ -62,44 +62,78 @@
       </div>
       <svg class="rays" viewBox="0 0 70 70" aria-hidden="true"><path d="M0 36L9 0l11 3L6 38zm15 8L53 9l7 10-41 30zm10 13L68 45l1 12-44 5z"/></svg>
 
-      <!-- Buttons, knobs and LEDs are created by js/beat.js; machine.css places them over the screenshot. -->
+      <!-- The app's SEQ screen, drawn in dp (1px here = 1dp there) and scaled to fit. Pads, knobs and
+           steps are created by js/beat.js. Synced with the app by its /update-landing skill. -->
       <div class="machine">
         <div class="rim"></div>
         <div class="window">
           <div class="screen">
-            <button id="tempo" aria-label="Set tempo" title="Set tempo"><span id="bpm"></span></button>
-            <div class="bars"></div>
-            <div class="panel">
-              <button id="run" aria-label="Play"></button>
-              <button id="save" aria-label="Save pattern"></button>
-              <button id="dice" aria-label="Randomize pattern"></button>
-              <button id="clear" aria-label="Clear track"></button>
+            <div class="top">
+              <button disabled>&gt;SEQ</button>
+              <button disabled title="LIVE (app only)">LIVE</button>
+              <button class="case off" disabled aria-label="Undo" title="Undo (app only)"><svg viewBox="0 0 9 9" width="18"><path id="undo" d="M2 0h1v1h-1M1 1h2v1h-2M0 2h7v1h-7M1 3h2v1h-2M7 3h1v1h-1M2 4h1v1h-1M8 4h1v3h-1M7 7h1v1h-1M2 8h5v1h-5"/></svg></button>
+              <button class="case off" disabled aria-label="Redo" title="Redo (app only)"><svg viewBox="0 0 9 9" width="18"><use href="#undo" transform="matrix(-1 0 0 1 9 0)"/></svg></button>
+              <button class="case" disabled aria-label="Share" title="Share (app only)"><svg viewBox="0 0 16 20" width="16"><path d="M0 8.4h4.8v2.1H2.1v7.4h11.8v-7.4h-2.7V8.4H16V20H0zM7 2.4h2v11H7zM8 0l4.8 5.2H3.2z"/></svg></button>
             </div>
-            <div class="seq">
-              <button id="solo" aria-label="Solo"></button>
-              <button id="mute" aria-label="Mute"></button>
-              <div id="track"></div>
-              <div class="dials"></div>
-              <div class="steps"></div>
+
+            <div class="lcd">
+              <div class="info">
+                <button id="tempo" aria-label="Set tempo" title="Set tempo"></button>
+                <div id="name">BEAT 001</div>
+                <svg id="octopus" viewBox="0 0 96 40" shape-rendering="crispEdges" aria-hidden="true">
+                  <path d="M12 1h1v1h-1M13 2h1v1h-1M14 3h1v1h-1M15 4h1v1h-1M16 5h1v2h-1M82 6h3v1h-3M17 7h1v1h-1M19 7h2v1h-2M82 7h4v1h-4M18 8h4v2h-4M78 8h11v1h-11M6 9h2v1h-2M74 9h13v1h-13M4 10h6v1h-6M19 10h3v1h-3M73 10h6v1h-6M80 10h10v1h-10M1 11h12v1h-12M20 11h3v1h-3M72 11h3v1h-3M3 12h2v1h-2M7 12h7v1h-7M21 12h3v1h-3M71 12h3v1h-3M6 13h2v3h-2M11 13h3v1h-3M22 13h3v1h-3M71 13h2v1h-2M23 14h3v1h-3M70 14h3v1h-3M24 15h3v1h-3M69 15h3v1h-3M4 16h6v1h-6M25 16h3v1h-3M68 16h3v1h-3M3 17h2v1h-2M9 17h2v1h-2M26 17h4v1h-4M66 17h4v1h-4M27 18h4v1h-4M65 18h4v1h-4M75 18h4v1h-4M29 19h14v1h-14M53 19h14v1h-14M73 19h17v1h-17M6 20h2v1h-2M30 20h13v1h-13M52 20h14v1h-14M71 20h5v1h-5M78 20h9v1h-9M3 21h8v1h-8M44 21h2v1h-2M50 21h6v1h-6M69 21h5v1h-5M80 21h9v1h-9M1 22h12v1h-12M43 22h3v1h-3M50 22h8v1h-8M66 22h6v1h-6M82 22h4v1h-4M6 23h2v1h-2M42 23h3v1h-3M51 23h3v1h-3M55 23h15v1h-15M82 23h3v1h-3M1 24h12v1h-12M40 24h4v1h-4M52 24h4v1h-4M57 24h10v1h-10M3 25h8v1h-8M21 25h2v1h-2M39 25h4v1h-4M53 25h4v1h-4M73 25h2v1h-2M6 26h2v1h-2M14 26h4v1h-4M20 26h11v1h-11M36 26h5v1h-5M55 26h5v1h-5M65 26h11v1h-11M78 26h4v1h-4M5 27h4v1h-4M18 27h22v1h-22M56 27h22v1h-22M3 28h2v1h-2M9 28h2v1h-2M21 28h2v1h-2M30 28h11v1h-11M59 28h7v1h-7M73 28h2v1h-2M30 29h2v1h-2M40 29h2v1h-2M13 30h10v1h-10M29 30h2v1h-2M41 30h2v1h-2M53 30h12v1h-12M74 30h10v1h-10M11 31h2v1h-2M23 31h2v1h-2M28 31h2v4h-2M42 31h2v4h-2M51 31h2v1h-2M65 31h2v1h-2M72 31h2v1h-2M84 31h2v1h-2M11 32h14v1h-14M51 32h16v1h-16M72 32h14v1h-14M11 33h3v4h-3M15 33h2v4h-2M19 33h2v4h-2M22 33h3v4h-3M51 33h2v2h-2M55 33h2v2h-2M61 33h2v2h-2M65 33h2v2h-2M72 33h3v2h-3M77 33h4v2h-4M83 33h3v2h-3M38 34h2v2h-2M29 35h2v1h-2M41 35h2v1h-2M51 35h16v1h-16M72 35h14v1h-14M30 36h2v1h-2M40 36h2v1h-2M53 36h12v1h-12M74 36h10v1h-10M11 37h14v1h-14M30 37h11v1h-11M58 37h2v1h-2M13 38h10v1h-10M30 38h2v1h-2M33 38h6v1h-6M40 38h2v1h-2M56 38h6v1h-6M29 39h2v1h-2M41 39h2v1h-2M54 39h3v1h-3M61 39h3v1h-3"/>
+                  <path class="kick up" d="M46 21h2v1h-2M45 22h3v1h-3M45 23h2v1h-2M44 24h3v1h-3M42 25h4v1h-4M41 26h4v2h-4M42 28h5v1h-5M44 29h3v2h-3"/>
+                  <path class="kick hit" d="M46 21h2v1h-2M45 22h3v1h-3M45 23h2v1h-2M44 24h3v1h-3M42 25h4v1h-4M41 26h4v2h-4M41 28h3v1h-3M40 29h1v1h-1M38 30h2v1h-2M37 31h1v1h-1M34 32h3v3h-3"/>
+                  <path class="snare up" d="M48 21h2v1h-2M48 22h3v1h-3M49 23h2v1h-2M49 24h3v1h-3M50 25h4v1h-4M51 26h4v2h-4M51 28h3v1h-3M50 29h1v1h-1"/>
+                  <path class="snare hit" d="M48 21h2v1h-2M48 22h3v1h-3M49 23h2v1h-2M49 24h3v1h-3M50 25h4v1h-4M51 26h4v2h-4M52 28h4v1h-4M56 29h2v1h-2M58 30h2v1h-2M60 31h1v1h-1"/>
+                  <path class="hat up" d="M10 16h1v1h-1M11 17h2v1h-2M16 17h2v1h-2M13 18h8v1h-8M15 19h8v1h-8M16 20h2v1h-2M20 20h5v1h-5M42 20h2v1h-2M22 21h5v1h-5M40 21h4v1h-4M24 22h6v1h-6M38 22h5v1h-5M26 23h15v1h-15M29 24h10v1h-10"/>
+                  <path class="hat hit" d="M16 17h2v1h-2M15 18h6v1h-6M15 19h8v1h-8M12 20h3v1h-3M16 20h2v1h-2M20 20h5v1h-5M42 20h2v1h-2M9 21h3v1h-3M22 21h5v1h-5M40 21h4v1h-4M7 22h2v1h-2M24 22h6v1h-6M38 22h5v1h-5M26 23h15v1h-15M29 24h10v1h-10"/>
+                  <path class="head0" d="M43 0h10v1h-10M40 1h6v1h-6M50 1h6v1h-6M38 2h5v1h-5M53 2h5v1h-5M37 3h3v1h-3M56 3h3v1h-3M36 4h2v1h-2M44 4h8v1h-8M58 4h2v1h-2M35 5h2v2h-2M41 5h14v1h-14M59 5h2v2h-2M39 6h18v1h-18M34 7h2v1h-2M38 7h20v1h-20M60 7h2v1h-2M33 8h3v1h-3M37 8h22v2h-22M60 8h3v1h-3M32 9h3v1h-3M61 9h3v1h-3M31 10h4v6h-4M36 10h5v1h-5M46 10h4v1h-4M55 10h5v1h-5M61 10h4v6h-4M36 11h4v4h-4M47 11h2v4h-2M56 11h4v4h-4M44 12h2v3h-2M53 12h2v3h-2M36 15h5v1h-5M46 15h4v1h-4M55 15h5v1h-5M32 16h3v1h-3M37 16h9v1h-9M50 16h9v1h-9M61 16h3v1h-3M33 17h2v1h-2M38 17h8v1h-8M47 17h2v1h-2M50 17h8v1h-8M61 17h2v1h-2M39 18h8v1h-8M49 18h8v1h-8M41 19h14v1h-14M43 20h10v1h-10"/>
+                  <path class="head1" d="M43 1h10v1h-10M40 2h6v1h-6M50 2h6v1h-6M38 3h5v1h-5M53 3h5v1h-5M37 4h3v1h-3M56 4h3v1h-3M36 5h2v1h-2M44 5h8v1h-8M58 5h2v1h-2M35 6h2v2h-2M41 6h14v1h-14M59 6h2v2h-2M39 7h18v1h-18M34 8h2v1h-2M38 8h20v1h-20M60 8h2v1h-2M33 9h3v1h-3M37 9h22v2h-22M60 9h3v1h-3M32 10h3v1h-3M61 10h3v1h-3M31 11h4v6h-4M36 11h5v1h-5M46 11h4v1h-4M55 11h5v1h-5M61 11h4v6h-4M36 12h4v4h-4M47 12h2v4h-2M56 12h4v4h-4M44 13h2v3h-2M53 13h2v3h-2M36 16h5v1h-5M46 16h4v1h-4M55 16h5v1h-5M32 17h3v1h-3M37 17h9v1h-9M50 17h9v1h-9M61 17h3v1h-3M33 18h2v1h-2M38 18h8v1h-8M47 18h2v1h-2M50 18h8v1h-8M61 18h2v1h-2M39 19h8v1h-8M49 19h8v1h-8M41 20h14v1h-14M43 21h10v1h-10"/>
+                  <path class="head3" d="M43 1h10v1h-10M40 2h6v1h-6M50 2h6v1h-6M38 3h5v1h-5M53 3h5v1h-5M37 4h3v1h-3M56 4h3v1h-3M36 5h2v1h-2M44 5h8v1h-8M58 5h2v1h-2M35 6h2v2h-2M41 6h14v1h-14M59 6h2v2h-2M39 7h18v1h-18M34 8h2v1h-2M38 8h20v1h-20M60 8h2v1h-2M33 9h3v1h-3M37 9h22v2h-22M60 9h3v1h-3M32 10h3v1h-3M61 10h3v1h-3M31 11h4v6h-4M36 11h24v2h-24M61 11h4v6h-4M36 13h6v1h-6M45 13h6v1h-6M54 13h6v1h-6M36 14h4v2h-4M47 14h2v2h-2M56 14h4v2h-4M42 15h3v1h-3M51 15h3v1h-3M36 16h24v1h-24M32 17h3v1h-3M37 17h9v1h-9M50 17h9v1h-9M61 17h3v1h-3M33 18h2v1h-2M38 18h8v1h-8M47 18h2v1h-2M50 18h8v1h-8M61 18h2v1h-2M39 19h8v1h-8M49 19h8v1h-8M41 20h14v1h-14M43 21h10v1h-10"/>
+                </svg>
+              </div>
+              <div class="readout" hidden><div></div><div></div><div class="level"></div></div>
+              <div class="loops">
+                <div class="loop">L1<svg viewBox="0 0 7 11" width="7"><path d="M0 0L7 5.5L0 11z"/></svg></div>
+                <button class="lcd-key" disabled aria-label="Edit loops" title="Edit loops (app only)"><svg viewBox="0 0 9 9" width="20" shape-rendering="crispEdges"><path d="M6 0h2v1h-2M5 1h1v1h-1M8 1h1v1h-1M4 2h1v1h-1M7 2h1v1h-1M3 3h1v1h-1M6 3h1v1h-1M2 4h1v1h-1M5 4h1v1h-1M1 5h1v1h-1M4 5h1v2h-1M1 6h2v1h-2M0 7h1v1h-1M3 7h1v1h-1M0 8h3v1h-3"/></svg></button>
+                <button class="lcd-key" disabled aria-label="Add a loop" title="Add a loop (app only)">+</button>
+              </div>
+              <div class="nudge" hidden></div>
+            </div>
+
+            <div class="transport">
+              <button class="key" id="run" aria-label="Play"><svg viewBox="0 0 28 28" width="28"><path d="M4.2 0L28 14L4.2 28z"/></svg></button>
+              <button class="key" id="dice" aria-label="Randomize pattern"><svg viewBox="0 0 34 34" width="34"></svg></button>
+            </div>
+
+            <div class="panel">
+              <h4>DRUM BANK</h4>
               <div class="tracks"></div>
             </div>
-            <dialog id="speed">
-              <form method="dialog">
-                <label>Tempo <output>128</output> BPM
-                  <input type="range" min="40" max="240" value="128" aria-label="BPM">
-                </label>
-                <button class="btn dark">Done</button>
-              </form>
-            </dialog>
+
+            <div class="panel voice">
+              <h4 id="track"></h4>
+              <div class="dials"></div>
+              <div class="channel">
+                <button class="key" id="solo" aria-label="Solo"><i class="led"></i>S</button>
+                <button class="key" id="mute" aria-label="Mute"><i class="led"></i>M</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h4>16-STEP SEQUENCER <button id="clear" aria-label="Clear track">CLR</button></h4>
+              <div class="steps"></div>
+            </div>
           </div>
         </div>
         <div class="rim foot"></div>
-      </div>
+      </div><!-- /machine -->
     </div>
   </div>
 </main>
 
-<div class="belt">16 STEPS <b>✳</b> LIVE PADS <b>✳</b> PATTERN CHAINS <b>✳</b> TEMPO CONTROL <b>✳</b> RANDOMIZE</div>
+<div class="belt">16 STEPS <b>✳</b> LIVE PADS <b>✳</b> LOOPS <b>✳</b> TEMPO CONTROL <b>✳</b> RANDOMIZE</div>
 
 <section id="how">
   <h2>How it works</h2>
@@ -117,10 +151,10 @@
       <p>Open Live in the app and tap a pad to play it. Try a quick snare roll over the last beat.</p>
     </article>
     <article>
-      <b>03 / CHAIN</b>
-      <img src="img/manual-chain.webp" width="640" height="640" loading="lazy" alt="Cassette tapes illustrate patterns playing in sequence">
+      <b>03 / LOOPS</b>
+      <img src="img/manual-chain.webp" width="640" height="640" loading="lazy" alt="Cassette tapes illustrate loops playing in sequence">
       <h3>Arrange a song</h3>
-      <p>In Chain, line up your saved patterns. Repeat the groove three times, then play the fill once.</p>
+      <p>Line up loops on the display. Repeat the groove three times, then play the fill once.</p>
     </article>
   </div>
   <div class="battery">
@@ -144,11 +178,11 @@
   <h2>FAQ</h2>
   <details>
     <summary>What can I try here?</summary>
-    <p>The web demo has three synthesized drums (BD kick, SD snare and CH closed hi-hat). Press Play, select a track and toggle steps as it loops. CLR clears the selected track. Tap the BPM display to change tempo. Randomize replaces all three tracks.</p>
+    <p>The web demo has three synthesized drums (BD kick, SD snare and CH closed hi-hat). Press Play, select a track and toggle steps as it loops. Hold a step to set how hard it hits. CLR clears the selected track. Tap the BPM display to change tempo. Randomize replaces all three tracks.</p>
   </details>
   <details>
     <summary>Can I save my beat?</summary>
-    <p>Tap the disk to save your beat in this browser.</p>
+    <p>It saves itself in this browser: your last beat is here when you come back.</p>
   </details>
   <details>
     <summary>Where can I get RS-XOX?</summary>

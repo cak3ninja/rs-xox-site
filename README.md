@@ -15,14 +15,15 @@ python3 -m http.server 8080 --bind 127.0.0.1
 | `privacy.html` | Privacy policy. Its URL is in the App Store and Google Play listings: keep the path |
 | `css/base.css` | Shared by both pages: fonts, colours, header, buttons, footer, dialogs |
 | `css/landing.css` | Landing sections |
-| `css/machine.css` | The drum machine: hit areas laid over `img/seq.webp` |
+| `css/machine.css` | The drum machine, drawn in CSS: 1px is 1dp of the app |
 | `css/policy.css` | Privacy policy page |
-| `js/beat.js` | Web Audio drums (BD, SD, CH), sequencer and controls of the demo |
+| `js/beat.js` | Web Audio drums (BD, SD, CH), sequencer, LCD and controls of the demo |
 | `js/landing.js` | "Get the app" dialog |
-| `img/seq.webp` | App screenshot under the demo. If it changes, re-check the coordinates in `machine.css` |
+| `.app-design` | Commit of the app the demo was last synced with |
 | `fonts/` | Press Start 2P, SIL OFL 1.1: keep the licence next to the font |
 
-The demo's Save button keeps one pattern in `localStorage` under `rs-xox-seq-v1`.
+The demo follows the app's SEQ screen: run `/update-landing` in the app's repo after a redesign.
+It keeps the last beat in `localStorage` under `rs-xox-seq-v2` (and still reads `rs-xox-seq-v1`).
 
 When the app ships, put the store links in the "Get the app" dialog and the FAQ.
 If the app's analytics change, update `privacy.html`, its effective date and the FAQ answer about data.
