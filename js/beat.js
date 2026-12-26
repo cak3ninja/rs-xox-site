@@ -33,64 +33,96 @@ const sounds = (track) => !muted[track] && (soloed[track] || !soloed.includes(tr
 
 // ---- Sound ----
 
-let ctx, noise;
+// rs-synth, the app's own engine, runs in an AudioWorklet (js/synth-worklet.js).
+// The demo's tracks are the app's voices BD, SD and CH.
+const VOICE = [0, 1, 6];
+
+// Fetched with the page, so the first click waits only for the worklet to start.
+const wasm = fetch('wasm/rs_synth.wasm').then((response) => {
+  if (!response.ok) throw new Error(`wasm/rs_synth.wasm: HTTP ${response.status}`);
+  return response.arrayBuffer();
+});
+wasm.catch(() => {}); // reported when audio starts
+
+let ctx, synth;
+let silent = false; // the engine could not start: the demo runs without sound
+const queue = []; // calls made before the engine runs, sent once it does
+
+/** Sends a call to the engine: rsxox_<name>(engine, ...args). */
+function send(...message) {
+  if (synth) synth.port.postMessage(message);
+  else if (!silent) queue.push(message);
+}
+
+/** The whole beat to the engine: pattern, knobs, tempo, mute and solo. */
+function sync() {
+  const velocities = new Uint8Array(8 * STEPS);
+  pattern.forEach((track, k) => velocities.set(track, VOICE[k] * STEPS));
+  send('pattern', velocities);
+  settings.forEach((knobs, k) => knobs.forEach((value, i) => send('rsxox_set_param', VOICE[k], i, value / 100)));
+  send('rsxox_set_bpm', bpm);
+  VOICE.forEach((voice, k) => {
+    send('rsxox_set_mute', voice, muted[k] ? 1 : 0);
+    send('rsxox_set_solo', voice, soloed[k] ? 1 : 0);
+  });
+}
+
+async function loadSynth() {
+  try {
+    const bytes = await wasm;
+    await ctx.audioWorklet.addModule('js/synth-worklet.js');
+    const node = new AudioWorkletNode(ctx, 'rs-synth', {
+      numberOfInputs: 0,
+      outputChannelCount: [2],
+      processorOptions: { bytes, seed: (Math.random() * 2 ** 32) >>> 0 },
+    });
+    node.onprocessorerror = (event) => goSilent(event);
+    node.port.onmessage = ({ data }) => onStep(data);
+    node.connect(ctx.destination);
+    synth = node;
+    send('rsxox_set_live', 1); // pads sound while stopped; Stop lets hits ring out
+    queue.splice(0).forEach((message) => node.port.postMessage(message)); // taps, Play, edits
+    sync(); // the beat as it is now, also when it was loaded from storage
+  } catch (error) {
+    goSilent(error);
+  }
+}
+
+/** No sound from here on; the steps keep moving on a plain timer. */
+function goSilent(error) {
+  console.error('rs-synth is not available, the demo is silent', error);
+  silent = true;
+  synth = null;
+  queue.length = 0;
+  runClock();
+}
+
+/** Without the engine, a timer moves the steps while playing. */
+let clock;
+function runClock() {
+  clearTimeout(clock);
+  if (!silent || !playing) return;
+  onStep((step + 1) % STEPS);
+  clock = setTimeout(runClock, 15000 / bpm);
+}
 
 function startAudio() {
   if (!ctx) {
     ctx = new AudioContext();
-    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const data = noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = 2 * Math.random() - 1;
+    loadSynth();
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  // 'suspended', or 'interrupted' on iOS after a call or an app switch
+  if (ctx.state !== 'running') ctx.resume();
 }
 
-function hit(track, time, velocity = MAX) {
-  if (!sounds(track)) return;
-  const [level, tone, decay] = settings[track];
-  const pitch = 2 ** ((tone - 50) / 70);
-
-  // A pitch-swept sine when `end` is set, otherwise filtered noise.
-  function voice(freq, end, volume, duration) {
-    volume *= (level / 80) * (velocity / MAX);
-    if (!volume) return;
-    duration *= 0.3 + decay * 0.014;
-    freq *= pitch;
-    end *= pitch;
-
-    const gain = ctx.createGain();
-    let source;
-    if (end) {
-      source = ctx.createOscillator();
-      source.frequency.setValueAtTime(freq, time);
-      source.frequency.exponentialRampToValueAtTime(end, time + duration * 0.35);
-      source.connect(gain);
-    } else {
-      source = ctx.createBufferSource();
-      source.buffer = noise;
-      const filter = ctx.createBiquadFilter();
-      filter.type = track === 2 ? 'highpass' : 'bandpass';
-      filter.frequency.value = freq;
-      source.connect(filter).connect(gain);
-    }
-    gain.gain.setValueAtTime(volume, time);
-    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-    gain.connect(ctx.destination);
-    source.start(time);
-    source.stop(time + duration);
-  }
-
-  if (track === 0) voice(155, 47, 0.7, 0.48);
-  if (track === 1) {
-    voice(220, 145, 0.26, 0.18);
-    voice(2200, 0, 0.42, 0.23);
-  }
-  if (track === 2) voice(7600, 0, 0.21, 0.09);
+/** Plays a track now, as a pad does. */
+function hit(track) {
+  send('rsxox_trigger', VOICE[track], MAX);
 }
 
 // ---- LCD ----
 
-let readout = null; // [first line, value 0–1], while a knob or a velocity is changed
+let readout = null; // [first line, value 0–1], while a knob is turned
 let editingTempo = false;
 let lcdTimer;
 
@@ -167,7 +199,7 @@ PADS.forEach(([code, name]) => key('.tracks', code, (button) => {
     selected = track;
     resetLcd();
     startAudio();
-    hit(track, ctx.currentTime);
+    hit(track);
     draw();
   };
 }));
@@ -230,95 +262,60 @@ function toggleStep(i) {
   setStep(i, pattern[selected][i] ? 0 : MAX);
   if (pattern[selected][i] && !playing) {
     startAudio();
-    hit(selected, ctx.currentTime);
+    hit(selected);
   }
 }
 
-// A tap toggles a step. Held, the step opens its velocity scale; a finger that moves off at once
-// sweeps over the steps and turns them all on or off.
+// A tap toggles a step; a finger that moves off at once sweeps over the steps and turns them
+// all on or off.
 let gesture = null;
-
-function openScale() {
-  const { i, button, offsetY } = gesture;
-  const level = pattern[selected][i] / MAX;
-  // The handle starts under the finger, unless the scale would leave the screen.
-  const top = button.offsetTop + $('.steps').offsetTop;
-  const zero = Math.min(891 - 20 - top, Math.max(150 - top, offsetY + level * 130));
-  const element = document.createElement('span');
-  element.className = 'scale';
-  element.style.top = `${zero - 146}px`;
-  button.append(element);
-  button.classList.add('held');
-  Object.assign(gesture, { kind: 'velocity', level, element });
-  setVelocity();
-}
-
-function setVelocity() {
-  const { i, level, element } = gesture;
-  element.style.setProperty('--l', level);
-  showReadout(`VEL ${String(i + 1).padStart(2, '0')}`, level);
-  setStep(i, Math.round(level * MAX));
-}
 
 const grid = $('.steps');
 grid.onpointerdown = (event) => {
   const i = steps.indexOf(event.target);
   if (i < 0 || event.button || gesture) return;
   grid.setPointerCapture(event.pointerId);
-  gesture = { i, button: steps[i], offsetY: event.offsetY, id: event.pointerId, x: event.clientX, y: event.clientY, x0: event.clientX, y0: event.clientY };
-  gesture.timer = setTimeout(openScale, 400);
+  gesture = { i, id: event.pointerId, x: event.clientX, y: event.clientY, x0: event.clientX, y0: event.clientY };
 };
 grid.onpointermove = (event) => {
   if (event.pointerId !== gesture?.id) return;
   const { x, y, x0, y0, i } = gesture;
   const { clientX, clientY } = event;
-  if (gesture.kind === 'velocity') {
-    gesture.level = Math.min(1, Math.max(0, gesture.level - (clientY - y) / scale() / 130));
-    setVelocity();
-  } else {
-    if (!gesture.kind) {
-      if (Math.hypot(clientX - x0, clientY - y0) < 8) return;
-      clearTimeout(gesture.timer);
-      if (event.pointerType === 'touch' && Math.abs(clientY - y0) > Math.abs(clientX - x0)) {
-        gesture = null; // the page scrolls
-        return;
-      }
-      gesture.kind = 'sweep';
-      gesture.velocity = pattern[selected][i] ? 0 : MAX;
-      resetLcd();
-      setStep(i, gesture.velocity);
+  if (!gesture.kind) {
+    if (Math.hypot(clientX - x0, clientY - y0) < 8) return;
+    if (event.pointerType === 'touch' && Math.abs(clientY - y0) > Math.abs(clientX - x0)) {
+      gesture = null; // the page scrolls
+      return;
     }
-    // Every step between the last position and this one: a fast finger skips none.
-    const samples = Math.ceil(Math.hypot(clientX - x, clientY - y) / 4);
-    for (let n = 1; n <= samples; n++) {
-      const under = document.elementFromPoint(x + ((clientX - x) * n) / samples, y + ((clientY - y) * n) / samples);
-      const step = steps.indexOf(under);
-      if (step >= 0 && !pattern[selected][step] !== !gesture.velocity) setStep(step, gesture.velocity);
-    }
+    gesture.kind = 'sweep';
+    gesture.velocity = pattern[selected][i] ? 0 : MAX;
+    resetLcd();
+    setStep(i, gesture.velocity);
+  }
+  // Every step between the last position and this one: a fast finger skips none.
+  const samples = Math.ceil(Math.hypot(clientX - x, clientY - y) / 4);
+  for (let n = 1; n <= samples; n++) {
+    const under = document.elementFromPoint(x + ((clientX - x) * n) / samples, y + ((clientY - y) * n) / samples);
+    const step = steps.indexOf(under);
+    if (step >= 0 && !pattern[selected][step] !== !gesture.velocity) setStep(step, gesture.velocity);
   }
   gesture.x = clientX;
   gesture.y = clientY;
 };
 grid.onpointerup = grid.onpointercancel = (event) => {
   if (event.pointerId !== gesture?.id) return;
-  const { kind, i, button, element, timer } = gesture;
+  const { kind, i } = gesture;
   gesture = null;
-  clearTimeout(timer);
-  if (kind === 'velocity') {
-    element.remove();
-    button.classList.remove('held');
-    resetLcd(1200);
-  } else if (!kind && event.type === 'pointerup') {
-    toggleStep(i);
-  }
+  if (!kind && event.type === 'pointerup') toggleStep(i);
 };
-// The page scrolls from the steps, but not once a velocity or a sweep is under way.
+// The page scrolls from the steps, but not once a sweep is under way.
 grid.addEventListener('touchmove', (event) => { if (gesture?.kind) event.preventDefault(); }, { passive: false });
 grid.oncontextmenu = (event) => event.preventDefault();
 
 /** Stores the beat a moment after the last change, as the app does, and redraws. */
 let saveTimer;
 function changed() {
+  sync();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, 500);
   draw();
@@ -347,7 +344,7 @@ function draw() {
     label.style.setProperty('--angle', `${(settings[selected][i] - 50) * 2.7}deg`);
   });
 
-  // Stopped, a pad's LED shows that the track has steps; playing, it flashes on them (see tick).
+  // Stopped, a pad's LED shows that the track has steps; playing, it flashes on them (see onStep).
   trackButtons.forEach((button, i) => {
     button.setAttribute('aria-pressed', selected === i);
     button.classList.toggle('silent', !sounds(i));
@@ -366,28 +363,25 @@ function draw() {
 
 let playing = false;
 let step = -1;
-let next = 0;
-let timer;
 
-// Polls every 10 ms and schedules a step slightly ahead of the audio clock.
-function tick() {
-  const now = ctx.currentTime;
-  if (next < now - 0.05) next = now; // the tab was throttled; don't catch up
-  if (next > now + 0.012) return;
-  step = (step + 1) % STEPS;
-  const length = 15 / bpm; // a sixteenth note
-  const hits = pattern.map((track) => track[step] > 0);
-  hits.forEach((on, k) => {
-    if (!on) return;
-    hit(k, Math.max(now, next), pattern[k][step]);
-    const led = trackButtons[k].lastChild;
-    led.style.setProperty('--step', `${length}s`);
-    led.classList.remove('flash');
-    void led.offsetWidth; // restarts the animation
-    led.classList.add('flash');
-  });
-  strike(hits, length);
-  next += length;
+/** The engine reached `next` (0–15), or stopped (-1): flash the LEDs, strike, redraw. */
+function onStep(next) {
+  step = next;
+  if (step < 0) {
+    trackButtons.forEach((button) => button.lastChild.classList.remove('flash'));
+  } else {
+    const length = 15 / bpm; // a sixteenth note
+    const hits = pattern.map((track) => track[step] > 0);
+    hits.forEach((on, k) => {
+      if (!on) return;
+      const led = trackButtons[k].lastChild;
+      led.style.setProperty('--step', `${length}s`);
+      led.classList.remove('flash');
+      void led.offsetWidth; // restarts the animation
+      led.classList.add('flash');
+    });
+    strike(hits, length);
+  }
   draw();
 }
 
@@ -428,15 +422,9 @@ function showTransport() {
 $('#run').onclick = () => {
   startAudio();
   playing = !playing;
-  if (playing) {
-    next = ctx.currentTime;
-    tick();
-    timer = setInterval(tick, 10);
-  } else {
-    clearInterval(timer);
-    trackButtons.forEach((button) => button.lastChild.classList.remove('flash'));
-    step = -1;
-  }
+  send(playing ? 'rsxox_play' : 'rsxox_stop');
+  if (!playing) onStep(-1);
+  runClock();
   showTransport();
 };
 
@@ -480,6 +468,7 @@ $('#clear').onclick = () => {
   $(id).onclick = () => {
     on[selected] = !on[selected];
     resetLcd();
+    sync();
     draw();
   };
 });

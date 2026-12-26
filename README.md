@@ -17,7 +17,12 @@ python3 -m http.server 8080 --bind 127.0.0.1
 | `css/landing.css` | Landing sections |
 | `css/machine.css` | The drum machine, drawn in CSS: 1px is 1dp of the app |
 | `css/policy.css` | Privacy policy page |
-| `js/beat.js` | Web Audio drums (BD, SD, CH), sequencer, LCD and controls of the demo |
+| `js/beat.js` | Sequencer UI, LCD and controls of the demo; the sound comes from the worklet |
+| `js/synth-worklet.js` | AudioWorklet running rs-synth, the app's own engine: BD, SD and CH of the classic pack |
+| `wasm/rs_synth.wasm` | rs-synth built for the web. Don't edit: run `scripts/update-synth.sh` |
+| `scripts/update-synth.sh` | Builds rs-synth (`make web` in `RS_SYNTH_DIR`, default `../rs-synth`) and copies the module here |
+| `.rs-synth` | Commit of rs-synth the module was built from (`-dirty`: with uncommitted changes) |
+| `tests/` | `node --test tests/`: the worklet with the real module |
 | `.app-design` | Commit of the app the demo was last synced with |
 | `fonts/` | Press Start 2P, SIL OFL 1.1: keep the licence next to the font |
 
