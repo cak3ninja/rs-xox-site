@@ -108,6 +108,8 @@ function runClock() {
 
 function startAudio() {
   if (!ctx) {
+    // iOS: sound like a music player, also with the ring/silent switch on (Safari 16.4+)
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
     ctx = new AudioContext();
     loadSynth();
   }
