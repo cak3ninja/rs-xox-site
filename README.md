@@ -24,7 +24,7 @@ python3 -m http.server 8080 --bind 127.0.0.1
 | `.rs-synth` | Commit of rs-synth the module was built from (`-dirty`: with uncommitted changes) |
 | `tests/` | `node --test tests/`: the worklet with the real module |
 | `.app-design` | Commit of the app the demo was last synced with |
-| `fonts/` | Press Start 2P, SIL OFL 1.1: keep the licence next to the font |
+| `fonts/` | Press Start 2P and VT323 (the LCD; only the letters it shows), SIL OFL 1.1: keep the licences next to them |
 
 The demo follows the app's SEQ screen: run `/update-landing` in the app's repo after a redesign.
 It keeps the last beat in `localStorage` under `rs-xox-seq-v2` (and still reads `rs-xox-seq-v1`).

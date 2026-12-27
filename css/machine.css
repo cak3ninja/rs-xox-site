@@ -1,13 +1,19 @@
 /*
  * The playable drum machine in the hero: the app's SEQ screen inside a red case.
- * Inside .screen 1px is 1dp of the app (colours and sizes come from its Compose code);
- * the whole screen is scaled to the window.
+ * Inside .screen 1px is 1dp of the app; the whole screen is scaled to the window.
  */
+
+/* Only the letters the LCD shows */
+@font-face {
+  font-family: VT323;
+  src: url("../fonts/vt323.woff2") format("woff2");
+  font-display: swap;
+}
 
 .machine {
   position: relative;
-  /* The rotated case is ~2.12 times as tall as it is wide; fit it into the hero. */
-  width: clamp(200px, min(24vw, (var(--room, 100svh) - 96px) / 2.12), 378px);
+  /* The rotated case is ~2.06 times as tall as it is wide; fit it into the hero. */
+  width: clamp(200px, min(24vw, (var(--room, 100svh) - 96px) / 2.06), 378px);
   isolation: isolate;
   container-type: inline-size;
   transform: rotate(3deg);
@@ -59,13 +65,12 @@
 .window {
   width: 97%;
   margin: auto;
-  aspect-ratio: 448 / 891;
+  aspect-ratio: 448 / 859;
   min-height: 0;
   overflow: clip; /* not hidden: focus would scroll it */
   container-type: inline-size;
 }
 .screen {
-  --body: #c53527;
   --print: #fff0dc;
   --key: #262523;
   --cream: #fdeacd;
@@ -78,12 +83,11 @@
   flex-direction: column;
   gap: 8px;
   width: 448px;
-  height: 891px;
+  height: 859px;
   padding: 6px 12px;
   /* The scale as a plain number: the window's width over 448px. */
   transform: scale(tan(atan2(100cqw, 448px)));
   transform-origin: 0 0;
-  background: var(--body);
   color: var(--print);
   font: 12px/1 "Press Start 2P", monospace;
   letter-spacing: 0;
@@ -98,31 +102,18 @@
 .screen button:focus-visible, .dial:has(input:focus-visible) { outline: 3px solid deepskyblue; outline-offset: 2px; }
 .screen button * { pointer-events: none; }
 
-/* Header */
-.top { display: flex; align-items: center; height: 44px; font-size: 13px; }
-.top button:nth-child(2) { margin: 0 auto 0 44px; }
-.case { display: grid; place-items: center; width: 36px; height: 36px; }
-.case.off { opacity: .3; }
-.case:last-child { margin-left: 14px; }
-
-/* LCD: a dot matrix with a pitch of 2dp */
+/* LCD: a dot matrix with a pitch of 2dp; type 1.6 times the app's sp */
 .lcd {
   position: relative;
   display: grid;
-  grid-template-columns: 257px 129px;
-  gap: 18px;
-  height: 190px;
-  padding: 8px 10px;
+  grid-template: 190px / 258px 129px;
+  gap: 17px;
+  height: 210px;
+  padding: 10px;
   border-radius: 8px;
   background: linear-gradient(#17200a0f, #17200a0f) var(--glass);
   color: var(--lcd-ink);
-}
-.lcd::before {
-  content: "";
-  position: absolute;
-  inset: 8px auto 8px 275px;
-  width: 2px;
-  background: #17200a4d;
+  font: 22.4px/1 VT323, monospace;
 }
 .lcd::after {
   content: "";
@@ -135,52 +126,74 @@
     repeating-linear-gradient(90deg, #ffffff1f, transparent 1px, #ffffff1f 2px);
   pointer-events: none;
 }
-.info, .readout, .loops { filter: drop-shadow(1px 1px #17200a29); }
-.info, .readout { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: start; gap: 4px; min-height: 0; }
-.nudge, .loops { grid-area: 1 / 2; }
-#tempo, .readout div { padding: 3px 4px; font-size: 20px; }
-#tempo[aria-expanded="true"] { border-radius: 2px; background: var(--lcd-ink); color: var(--glass); }
-#name { padding: 4px 6px; font-size: 14px; }
-.readout .level { display: flex; flex: 1; align-items: end; justify-content: space-between; align-self: stretch; padding: 0 4px; }
-.level i { width: 12px; background: currentColor; }
-
-.loops { display: grid; grid-template: 1fr 44px / 1fr 1fr; gap: 6px; }
-.loop {
-  grid-column: span 2;
-  align-self: center;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 36px;
-  padding: 0 6px;
-  border-radius: 2px;
-  background: var(--lcd-ink);
-  color: var(--glass);
-  font-size: 17px;
-}
-.screen:not(.playing) .loop svg { display: none; }
+.lcd > * { display: grid; gap: 6px; filter: drop-shadow(1px 1px #17200a29); }
+.lcd-key svg { overflow: visible; }
 .lcd-key {
   display: grid;
   place-items: center;
-  border: 2px solid;
-  border-radius: 3px;
-  background: repeating-conic-gradient(#17200a1a 0 25%, transparent 0 50%) 0 0 / 4px 4px;
-  font-size: 22px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px;
 }
-.nudge { display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 6px; }
-.nudge .lcd-key { background: none; font-size: 11px; }
-.nudge .lcd-key:active { background: var(--lcd-ink); color: var(--glass); }
-.lcd:has(.nudge:not([hidden])) .loops { visibility: hidden; }
+.lcd-key.main { background: repeating-conic-gradient(#17200a1a 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
+.lcd-key:enabled:active { background: var(--lcd-ink); color: var(--glass); }
 
-/* The octopus drops in now and then and plays along */
-#octopus { width: 224px; margin: auto 0 8px 8px; opacity: 0; translate: 0 -16px; transition: opacity .3s, translate 0s .3s; }
-#octopus.on { opacity: 1; translate: 0 0; transition: opacity .22s, translate .6s cubic-bezier(.3, 2.2, .5, 1); }
-#octopus.nod { transform: translateY(2.3px); }
-#octopus :is(.hit, .head1, .head3) { display: none; }
-#octopus.kick .kick, #octopus.snare .snare, #octopus.hat .hat { display: none; }
-#octopus.kick .kick.hit, #octopus.snare .snare.hit, #octopus.hat .hat.hit { display: inline; }
-#octopus.nod .head0 { display: none; }
-#octopus.nod:not(.one) .head1, #octopus.nod.one .head3 { display: inline; }
+.info { grid-template: 44px 1fr 44px / 48px 1fr 48px; }
+#name { grid-column: span 3; grid-template-columns: auto 1fr auto; gap: 8px; justify-items: start; padding: 0 10px; }
+#tempo { font-size: 25.6px; }
+.pit { grid-column: span 3; display: grid; place-items: center; }
+.pit > * { grid-area: 1 / 1; }
+#die { width: 60px; image-rendering: pixelated; }
+
+.loops { position: relative; grid-template: 1fr 44px / 1fr 1fr; }
+.loops::before { content: ""; position: absolute; inset: 0 auto 0 -9px; width: 1px; background: #17200a4d; }
+.loop {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 46.7px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--lcd-ink);
+  color: var(--glass);
+  font-size: 27.2px;
+}
+.screen:not(.playing) .loop svg { display: none; }
+
+/* Over the whole LCD: the tempo keys, a knob's value or note */
+.nudge, .readout { grid-area: 1 / 1 / 2 / 3; }
+.nudge { grid-template: 1fr 44px / repeat(4, 1fr); }
+#close { grid-area: 1 / 1; width: 44px; height: 44px; }
+.nudge div { grid-area: 1 / 1 / 2 / 5; place-self: center; display: flex; align-items: end; gap: 6px; font-size: 19.2px; line-height: 1.6; }
+.nudge b { font: 57.6px/1 VT323, monospace; }
+.readout { grid-template-rows: auto 1fr; gap: 4px; }
+.readout > :first-child { display: flex; justify-content: space-between; padding: 3px 4px; font-size: 32px; }
+.level { display: flex; align-items: end; justify-content: space-around; padding: 4px; }
+.level i { width: 19.3px; background: currentColor; }
+.tuner { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; align-items: center; gap: 8px 10px; }
+.tuner b { min-width: 3ch; box-sizing: content-box; padding: 0 8px; border-radius: 6px; font: 70.4px/1 VT323, monospace; text-align: center; }
+.tuner b.on { background: var(--lcd-ink); color: var(--glass); }
+/* --n arrows on the side the pitch is off to */
+.tuner svg { clip-path: inset(0 0 0 calc(36px - var(--n) * 13px)); }
+.tuner b + svg { scale: -1 1; }
+.cents {
+  position: relative;
+  width: 80%;
+  height: 18px;
+  background:
+    linear-gradient(var(--lcd-ink) 0 0) 50% / 100% 1.5px no-repeat,
+    linear-gradient(var(--lcd-ink) 0 0) 50% / 1.5px 100% no-repeat,
+    linear-gradient(90deg, var(--lcd-ink) 1.5px, transparent 0) 0 50% / calc(25% - .4px) 50% repeat-x;
+}
+.cents i { position: absolute; left: calc(50% - 2px + var(--cents) * 1%); width: 4px; height: 100%; background: var(--lcd-ink); }
+
+/* Octopus */
+#octopus { width: 206.4px; }
+#octopus.nod { transform: translateY(2.15px); }
+#octopus.nod .head { transform: translateY(1px); }
+#octopus :is(.hit, .shut, .look) { display: none; }
+#octopus.kick .kick, #octopus.snare .snare, #octopus.hat .hat, #octopus:is(.shut, .look) .open { display: none; }
+#octopus.kick .kick.hit, #octopus.snare .snare.hit, #octopus.hat .hat.hit, #octopus.shut .shut, #octopus.look .look { display: inline; }
 
 /* A raised key: the face (::before) sinks 4px into the side below it */
 .key {
@@ -216,10 +229,9 @@
 
 .transport { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .transport .key { height: 56px; }
-#run { color: #a3f20a; }
-#run.sunk { --face: #a3f20a; --side: #527905; color: var(--dark); }
+#run { color: #8cc63f; }
+#run.sunk { --face: #8cc63f; --side: #46631f; color: var(--dark); }
 #run.sunk svg { translate: 0 4px; }
-#dice path { fill-rule: evenodd; }
 
 /* Panels */
 .panel {

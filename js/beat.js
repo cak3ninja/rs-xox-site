@@ -1,4 +1,4 @@
-// Web demo of the RS-XOX sequencer: three Web Audio drums, a 16-step pattern
+// Web demo of the RS-XOX sequencer: three of its drums, a 16-step pattern
 // per track and the app's SEQ screen, which behaves like the app's own.
 
 const $ = (selector) => document.querySelector(selector);
@@ -10,7 +10,6 @@ const BPM_RANGE = [40, 240];
 const STORAGE_KEY = 'rs-xox-seq-v2';
 const OLD_STORAGE_KEY = 'rs-xox-seq-v1'; // steps as lists of indexes, without velocity
 
-// All eight pads of the app; only the ones in PLAYABLE make a sound here.
 const PADS = [
   ['BD', 'KICK'], ['SD', 'SNARE'], ['LT', 'LOW TOM'], ['HT', 'HI TOM'],
   ['CP', 'CLAP'], ['RS', 'RIMSHOT'], ['CH', 'CL HAT'], ['OH', 'OP HAT'],
@@ -124,24 +123,19 @@ function hit(track) {
 
 // ---- LCD ----
 
-let readout = null; // [first line, value 0–1], while a knob is turned
-let editingTempo = false;
-let lcdTimer;
+let readout = null; // [name, value 0–1]
+let readoutTimer;
+let tempoOpen = false;
 
-/** Shows the tempo and the name again, now or after `delay` ms. */
-function resetLcd(delay = 0) {
-  clearTimeout(lcdTimer);
-  const reset = () => {
-    readout = null;
-    editingTempo = false;
-  };
-  if (!delay) reset();
-  else lcdTimer = setTimeout(() => { reset(); draw(); }, delay);
+function resetLcd() {
+  clearTimeout(readoutTimer);
+  readout = null;
+  tempoOpen = false;
 }
 
-function showReadout(label, value) {
-  resetLcd();
-  readout = [label, value];
+function releaseReadout() {
+  clearTimeout(readoutTimer);
+  readoutTimer = setTimeout(() => { readout = null; draw(); }, 1200);
 }
 
 const levelBars = Array.from({ length: STEPS }, (_, i) => {
@@ -152,28 +146,73 @@ const levelBars = Array.from({ length: STEPS }, (_, i) => {
 });
 
 $('#tempo').onclick = () => {
-  const open = !editingTempo;
   resetLcd();
-  editingTempo = open;
-  if (open) resetLcd(3000);
+  tempoOpen = true;
   draw();
 };
-for (const delta of [-5, -1, 1, 5]) {
-  const button = document.createElement('button');
-  button.className = 'lcd-key';
-  button.textContent = delta > 0 ? `+${delta}` : delta;
-  button.setAttribute('aria-label', `Tempo ${button.textContent}`);
-  button.onclick = () => {
-    bpm = Math.min(BPM_RANGE[1], Math.max(BPM_RANGE[0], bpm + delta));
-    resetLcd(3000);
+$('#close').onclick = () => {
+  resetLcd();
+  draw();
+};
+
+// Held, a tempo key repeats ever quicker.
+document.querySelectorAll('[data-bpm]').forEach((button) => {
+  let timer, repeated;
+  const nudge = () => {
+    bpm = Math.min(BPM_RANGE[1], Math.max(BPM_RANGE[0], bpm + Number(button.dataset.bpm)));
+    readout = null;
     changed();
   };
-  $('.nudge').append(button);
+  const repeat = (every) => {
+    repeated = true;
+    nudge();
+    timer = setTimeout(repeat, every, Math.max(40, every * 0.85));
+  };
+  button.onpointerdown = (event) => {
+    clearTimeout(timer);
+    repeated = false;
+    if (!event.button) timer = setTimeout(repeat, 400, 120);
+  };
+  button.onpointerup = button.onpointerleave = button.onpointercancel = () => clearTimeout(timer);
+  button.oncontextmenu = (event) => event.preventDefault();
+  button.onclick = (event) => { if (!event.detail || !repeated) nudge(); };
+});
+
+// ---- Tuner ----
+
+// BD and SD with TONE in the middle, as in the app's Tuning; CH has no pitch.
+const MIDDLE_HZ = [45, 150];
+const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+/** What a track sounds at `tone` (0–1): the nearest note and the cents off it. */
+function pitch(track, tone) {
+  const hz = MIDDLE_HZ[track] * 2 ** (2 * tone - 1);
+  const midi = 69 + 12 * Math.log2(hz / 440);
+  const nearest = Math.round(midi);
+  return { hz, note: NOTES[nearest % 12] + (Math.floor(nearest / 12) - 1), cents: (midi - nearest) * 100 };
+}
+
+/** TONE holds on a note within 12 cents of it. */
+function snap(track, value) {
+  if (!MIDDLE_HZ[track]) return value;
+  const { cents } = pitch(track, value / 100);
+  return Math.abs(cents) > 12 ? value : Math.min(100, Math.max(0, value - cents / 24));
+}
+
+function drawTuner({ note, cents }) {
+  const off = Math.abs(Math.round(cents));
+  const arrows = off === 0 ? 0 : off <= 15 ? 1 : off <= 32 ? 2 : 3;
+  const [flat, name, sharp] = $('.tuner').children;
+  flat.style.setProperty('--n', cents < 0 ? arrows : 0);
+  sharp.style.setProperty('--n', cents > 0 ? arrows : 0);
+  name.textContent = note;
+  name.classList.toggle('on', off === 0);
+  $('.cents i').style.setProperty('--cents', cents);
 }
 
 // ---- Controls ----
 
-/** How many screen pixels a dp of the machine takes. */
+/** Screen pixels in a dp. */
 const scale = () => $('.window').offsetWidth / 448;
 
 function key(parent, html, setup) {
@@ -219,14 +258,15 @@ const knobs = [0, 1, 2].map((i) => {
   const input = label.querySelector('input');
   const turn = (value) => {
     settings[selected][i] = Math.min(100, Math.max(0, value));
-    showReadout(KNOBS[selected][i], settings[selected][i] / 100);
+    clearTimeout(readoutTimer);
+    readout = [KNOBS[selected][i], settings[selected][i] / 100];
     changed();
   };
   input.oninput = () => {
     turn(Number(input.value));
-    resetLcd(1200);
+    releaseReadout();
   };
-  // Up or right turns it up; 180dp is the whole range.
+  // 180dp is the whole range.
   label.onpointerdown = (down) => {
     label.setPointerCapture(down.pointerId);
     let value = settings[selected][i];
@@ -235,12 +275,12 @@ const knobs = [0, 1, 2].map((i) => {
     label.onpointermove = (move) => {
       value = Math.min(100, Math.max(0, value + ((move.clientX - x - move.clientY + y) / scale() / 180) * 100));
       ({ clientX: x, clientY: y } = move);
-      turn(value);
+      turn(i === 1 ? snap(selected, value) : value);
     };
   };
   label.onlostpointercapture = () => {
     label.onpointermove = null;
-    resetLcd(1200);
+    releaseReadout();
   };
   return { label, input, name: label.querySelector('span') };
 });
@@ -268,8 +308,7 @@ function toggleStep(i) {
   }
 }
 
-// A tap toggles a step; a finger that moves off at once sweeps over the steps and turns them
-// all on or off.
+// A tap toggles a step, a sweep turns all it passes on or off.
 let gesture = null;
 
 const grid = $('.steps');
@@ -294,7 +333,7 @@ grid.onpointermove = (event) => {
     resetLcd();
     setStep(i, gesture.velocity);
   }
-  // Every step between the last position and this one: a fast finger skips none.
+  // A fast finger skips none.
   const samples = Math.ceil(Math.hypot(clientX - x, clientY - y) / 4);
   for (let n = 1; n <= samples; n++) {
     const under = document.elementFromPoint(x + ((clientX - x) * n) / samples, y + ((clientY - y) * n) / samples);
@@ -310,11 +349,10 @@ grid.onpointerup = grid.onpointercancel = (event) => {
   gesture = null;
   if (!kind && event.type === 'pointerup') toggleStep(i);
 };
-// The page scrolls from the steps, but not once a sweep is under way.
+// Once a sweep is under way the page does not scroll.
 grid.addEventListener('touchmove', (event) => { if (gesture?.kind) event.preventDefault(); }, { passive: false });
 grid.oncontextmenu = (event) => event.preventDefault();
 
-/** Stores the beat a moment after the last change, as the app does, and redraws. */
 let saveTimer;
 function changed() {
   sync();
@@ -325,14 +363,19 @@ function changed() {
 
 function draw() {
   const [label, value] = readout ?? ['', 0];
-  $('.info').hidden = readout;
+  const tuned = label === 'TONE' && MIDDLE_HZ[selected] && pitch(selected, value);
+  $('.info').hidden = $('.loops').hidden = readout || tempoOpen;
+  $('.nudge').hidden = readout || !tempoOpen;
   $('.readout').hidden = !readout;
-  $('.readout').children[0].textContent = label;
-  $('.readout').children[1].textContent = `${PLAYABLE[selected]} ${String(Math.round(value * 100)).padStart(3, '0')}`;
+  $('.level').hidden = tuned;
+  $('.tuner').hidden = !tuned;
+  if (tuned) drawTuner(tuned);
+  const [name, amount] = $('.readout').firstElementChild.children;
+  name.textContent = label;
+  amount.textContent = `${PLAYABLE[selected]} ${tuned ? `${Math.round(tuned.hz)}HZ` : String(Math.round(value * 100)).padStart(3, '0')}`;
   levelBars.forEach((bar, i) => { bar.style.opacity = i < Math.round(value * STEPS) ? 1 : 0.15; });
   $('#tempo').textContent = `${bpm} BPM`;
-  $('#tempo').setAttribute('aria-expanded', editingTempo);
-  $('.nudge').hidden = !editingTempo;
+  $('.nudge b').textContent = bpm;
 
   $('#track').textContent = `${PLAYABLE[selected]} / ${TITLES[selected]}`;
   [['#solo', soloed], ['#mute', muted]].forEach(([id, on]) => {
@@ -390,21 +433,26 @@ function onStep(next) {
 // ---- Octopus ----
 
 const octopus = $('#octopus');
-let octopusTimer;
+let idleTimer;
 
-/** Off, then on for 5 s after every 7–13 s of playing. */
-function octopusShow(on) {
-  clearTimeout(octopusTimer);
-  octopus.classList.toggle('on', on);
-  if (playing) octopusTimer = setTimeout(octopusShow, on ? 5000 : 7000 + Math.random() * 6000, !on);
+/** Stopped, it blinks and looks aside. */
+function idle() {
+  clearTimeout(idleTimer);
+  octopus.classList.remove('shut', 'look');
+  if (playing) return;
+  idleTimer = setTimeout(() => {
+    const aside = Math.random() < 0.25;
+    octopus.classList.add(aside ? 'look' : 'shut');
+    idleTimer = setTimeout(idle, aside ? 800 + Math.random() * 1000 : 140);
+  }, 1500 + Math.random() * 2500);
 }
 
-/** The limbs of the tracks in `hits` strike for two thirds of the step; it nods on every beat. */
+/** The limbs in `hits` strike for two thirds of the step; it nods on every beat, eyes shut on the first. */
 function strike(hits, length) {
   const set = (on) => {
     LIMBS.forEach((limb, k) => octopus.classList.toggle(limb, on && hits[k] && sounds(k)));
     octopus.classList.toggle('nod', on && step % 4 === 0);
-    octopus.classList.toggle('one', step === 0);
+    octopus.classList.toggle('shut', on && step === 0);
   };
   set(true);
   setTimeout(set, (length * 2000) / 3, false);
@@ -417,7 +465,7 @@ function showTransport() {
   $('#run').setAttribute('aria-pressed', playing);
   $('#run').classList.toggle('sunk', playing);
   $('#run path').setAttribute('d', playing ? 'M2 2h24v24H2z' : 'M4.2 0L28 14L4.2 28z');
-  octopusShow(false);
+  idle();
   draw();
 }
 
@@ -430,18 +478,57 @@ $('#run').onclick = () => {
   showTransport();
 };
 
-/** A die with `face` pips, which are holes. */
-function drawDie(face) {
-  const at = (col, row) => `M${5.3 + 8.5 * col} ${8.5 + 8.5 * row}a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0`;
-  let d = 'M7.5 0h19A7.5 7.5 0 0 1 34 7.5v19a7.5 7.5 0 0 1-7.5 7.5h-19A7.5 7.5 0 0 1 0 26.5v-19A7.5 7.5 0 0 1 7.5 0';
-  if (face % 2) d += at(1, 1);
-  if (face >= 2) d += at(0, 0) + at(2, 2);
-  if (face >= 4) d += at(2, 0) + at(0, 2);
-  if (face === 6) d += at(0, 1) + at(2, 1);
-  $('#dice svg').innerHTML = `<path d="${d}"/>`;
+// ---- Die ----
+
+const die = $('#die');
+const PIPS = ['4', '08', '048', '0268', '02468', '023568'];
+let face = 4;
+let roll;
+
+/** The die on the LCD, turned but still in whole pixels. */
+function drawDie(degrees) {
+  // Almost square is square: no chipped corners.
+  const square = Math.round(degrees / 90) * 90;
+  const angle = ((Math.abs(degrees - square) < 8 ? square : degrees) * Math.PI) / 180;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const g = die.getContext('2d');
+  g.clearRect(0, 0, 20, 20);
+  g.fillStyle = '#17200a';
+  for (let y = -9.5; y < 10; y++) {
+    for (let x = -9.5; x < 10; x++) {
+      const col = Math.floor(x * cos + y * sin + 7);
+      const row = Math.floor(y * cos - x * sin + 7);
+      const inside = (v) => v >= 0 && v < 14;
+      const corner = col % 13 === 0 && row % 13 === 0;
+      const pip = (v) => (v % 3 < 2 && v > 2 && v < 11 ? Math.floor(v / 3) - 1 : NaN);
+      if (inside(col) && inside(row) && !corner && !PIPS[face].includes(pip(col) + 3 * pip(row))) {
+        g.fillRect(x + 9.5, y + 9.5, 1, 1);
+      }
+    }
+  }
 }
-let face = 5;
-drawDie(face);
+
+function rollDie() {
+  cancelAnimationFrame(roll);
+  const start = performance.now();
+  let faces = 0;
+  const frame = () => {
+    const t = (performance.now() - start) / 1000;
+    die.hidden = t > 1.2;
+    octopus.style.visibility = die.hidden ? '' : 'hidden';
+    if (die.hidden) return;
+    if (faces < 6 && t >= faces * 0.07) {
+      faces++;
+      face = (face + 1 + Math.floor(Math.random() * 5)) % 6;
+    }
+    // The app's spring.
+    const spin = 1 - Math.exp(-8.16 * t) * (Math.cos(12.39 * t) + 0.659 * Math.sin(12.39 * t));
+    drawDie(spin * 450);
+    die.style.translate = `0 ${-3 * Math.round(4 * Math.max(0, 1 - 4 * (spin - 0.5) ** 2))}px`;
+    roll = requestAnimationFrame(frame);
+  };
+  frame();
+}
 
 // The app's odds of a hit (PatternDice): kicks gather on the beat, snares on 2 and 4, hats on eighths.
 const CHANCES = [
@@ -451,14 +538,19 @@ const CHANCES = [
 ];
 $('#dice').onclick = () => {
   pattern = CHANCES.map((chance) => steps.map((_, i) => (Math.random() < chance(i) ? MAX : 0)));
-  face = 1 + ((face + Math.floor(Math.random() * 5)) % 6);
-  drawDie(face);
-  $('#dice svg').animate(
-    [{ rotate: '0deg', scale: 1 }, { scale: 1.18 }, { rotate: '450deg', scale: 1 }],
-    { duration: 600, easing: 'cubic-bezier(.3, 1.4, .5, 1)' },
-  );
+  rollDie();
   resetLcd();
   changed();
+};
+
+// Space plays and stops, whatever key was clicked last (Enter presses that one). With the machine
+// out of sight it scrolls the page, unless there is something to stop.
+document.onkeydown = document.onkeyup = (event) => {
+  if (event.key !== ' ' || event.ctrlKey || event.metaKey || event.altKey || event.target.matches('summary')) return;
+  const { top, bottom } = $('.machine').getBoundingClientRect();
+  if (!playing && (bottom < 0 || top > innerHeight)) return;
+  event.preventDefault();
+  if (event.type === 'keydown' && !event.repeat) $('#run').click();
 };
 
 $('#clear').onclick = () => {
