@@ -49,8 +49,15 @@ main::before {
   margin: auto;
   padding: 40px 0 56px;
 }
-.hero h1 { margin: 28px 0 24px; }
-.hero h1 svg { width: 98%; fill-rule: evenodd; }
+/* The header's wordmark, as wide as the column: six letters, 1em each */
+.copy { container-type: inline-size; }
+.hero h1 {
+  margin: 28px 0 24px;
+  font: var(--pixel);
+  font-size: 16.4cqw;
+  line-height: 1;
+  white-space: nowrap;
+}
 .copy p {
   max-width: 22em;
   font-size: clamp(20px, 1.76vw, 27px);
@@ -204,7 +211,7 @@ section a:hover { color: var(--red); }
     padding: 54px 0 72px;
   }
   .hero h1 { margin: 22px 0; }
-  .copy { max-width: 540px; }
+  .copy { width: 100%; max-width: 540px; }
   .copy p { font-size: 19px; }
   .stage { left: 0; width: 100%; }
 
