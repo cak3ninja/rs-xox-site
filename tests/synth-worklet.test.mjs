@@ -87,3 +87,20 @@ test('live pad', () => {
   const [l] = run(0.3);
   assert.ok(peak(l) > 0.05, `peak ${peak(l)}`);
 });
+
+test('swing delays the second 16th', () => {
+  // Quanta until step 1 is posted, at 120 bpm (a 16th is 0.125 s).
+  const until1 = (swing) => {
+    const { p, send, run } = make();
+    send('pattern', kickOnBeats());
+    send('rsxox_set_bpm', 120);
+    if (swing) send('rsxox_set_swing', swing);
+    send('rsxox_play');
+    let quanta = 0;
+    while (!p.port.posted.includes(1)) { run(QUANTUM / sampleRate); quanta++; }
+    return (quanta * QUANTUM) / sampleRate;
+  };
+  const straight = until1(0), swung = until1(75);
+  assert.ok(Math.abs(straight - 0.125) < 0.01, `straight ${straight}`);
+  assert.ok(Math.abs(swung - 0.1875) < 0.01, `swung ${swung}`); // 75% of a 0.25 s pair
+});

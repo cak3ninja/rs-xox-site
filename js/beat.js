@@ -7,6 +7,8 @@ const STEPS = 16;
 const MAX = 127; // full velocity
 const DEFAULT_BPM = 128;
 const BPM_RANGE = [40, 240];
+const SWING_RANGE = [50, 75]; // % of a pair of 16ths the first takes
+const DEFAULT_SWING = 50;
 const STORAGE_KEY = 'rs-xox-seq-v2';
 const OLD_STORAGE_KEY = 'rs-xox-seq-v1'; // steps as lists of indexes, without velocity
 
@@ -25,101 +27,11 @@ const fromSteps = (list) => Array.from({ length: STEPS }, (_, i) => (list.includ
 let pattern = [[0, 4, 8, 12], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14, 15]].map(fromSteps);
 let settings = PLAYABLE.map(() => [80, 50, 50]); // level, tone, decay (0–100)
 let bpm = DEFAULT_BPM;
+let swing = DEFAULT_SWING;
 let selected = 0;
 const soloed = PLAYABLE.map(() => false);
 const muted = PLAYABLE.map(() => false);
 const sounds = (track) => !muted[track] && (soloed[track] || !soloed.includes(true));
-
-// ---- Sound ----
-
-// rs-synth, the app's own engine, runs in an AudioWorklet (js/synth-worklet.js).
-// The demo's tracks are the app's voices BD, SD and CH.
-const VOICE = [0, 1, 6];
-
-// Fetched with the page, so the first click waits only for the worklet to start.
-const wasm = fetch('wasm/rs_synth.wasm').then((response) => {
-  if (!response.ok) throw new Error(`wasm/rs_synth.wasm: HTTP ${response.status}`);
-  return response.arrayBuffer();
-});
-wasm.catch(() => {}); // reported when audio starts
-
-let ctx, synth;
-let silent = false; // the engine could not start: the demo runs without sound
-const queue = []; // calls made before the engine runs, sent once it does
-
-/** Sends a call to the engine: rsxox_<name>(engine, ...args). */
-function send(...message) {
-  if (synth) synth.port.postMessage(message);
-  else if (!silent) queue.push(message);
-}
-
-/** The whole beat to the engine: pattern, knobs, tempo, mute and solo. */
-function sync() {
-  const velocities = new Uint8Array(8 * STEPS);
-  pattern.forEach((track, k) => velocities.set(track, VOICE[k] * STEPS));
-  send('pattern', velocities);
-  settings.forEach((knobs, k) => knobs.forEach((value, i) => send('rsxox_set_param', VOICE[k], i, value / 100)));
-  send('rsxox_set_bpm', bpm);
-  VOICE.forEach((voice, k) => {
-    send('rsxox_set_mute', voice, muted[k] ? 1 : 0);
-    send('rsxox_set_solo', voice, soloed[k] ? 1 : 0);
-  });
-}
-
-async function loadSynth() {
-  try {
-    const bytes = await wasm;
-    await ctx.audioWorklet.addModule('js/synth-worklet.js');
-    const node = new AudioWorkletNode(ctx, 'rs-synth', {
-      numberOfInputs: 0,
-      outputChannelCount: [2],
-      processorOptions: { bytes, seed: (Math.random() * 2 ** 32) >>> 0 },
-    });
-    node.onprocessorerror = (event) => goSilent(event);
-    node.port.onmessage = ({ data }) => onStep(data);
-    node.connect(ctx.destination);
-    synth = node;
-    send('rsxox_set_live', 1); // pads sound while stopped; Stop lets hits ring out
-    queue.splice(0).forEach((message) => node.port.postMessage(message)); // taps, Play, edits
-    sync(); // the beat as it is now, also when it was loaded from storage
-  } catch (error) {
-    goSilent(error);
-  }
-}
-
-/** No sound from here on; the steps keep moving on a plain timer. */
-function goSilent(error) {
-  console.error('rs-synth is not available, the demo is silent', error);
-  silent = true;
-  synth = null;
-  queue.length = 0;
-  runClock();
-}
-
-/** Without the engine, a timer moves the steps while playing. */
-let clock;
-function runClock() {
-  clearTimeout(clock);
-  if (!silent || !playing) return;
-  onStep((step + 1) % STEPS);
-  clock = setTimeout(runClock, 15000 / bpm);
-}
-
-function startAudio() {
-  if (!ctx) {
-    // iOS: sound like a music player, also with the ring/silent switch on (Safari 16.4+)
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
-    ctx = new AudioContext();
-    loadSynth();
-  }
-  // 'suspended', or 'interrupted' on iOS after a call or an app switch
-  if (ctx.state !== 'running') ctx.resume();
-}
-
-/** Plays a track now, as a pad does. */
-function hit(track) {
-  send('rsxox_trigger', VOICE[track], MAX);
-}
 
 // ---- LCD ----
 
@@ -155,17 +67,25 @@ $('#close').onclick = () => {
   draw();
 };
 
-// Held, a tempo key repeats ever quicker.
-document.querySelectorAll('[data-bpm]').forEach((button) => {
+const clamp = (value, [min, max]) => Math.min(max, Math.max(min, value));
+const nudges = {
+  bpm: (delta) => { bpm = clamp(bpm + delta, BPM_RANGE); },
+  swing: (delta) => { swing = clamp(swing + delta, SWING_RANGE); },
+};
+function nudge(what, delta) {
+  nudges[what](delta);
+  readout = null;
+  changed();
+}
+
+// A key fires as it is let go (so scrolling changes nothing); held, it repeats ever quicker.
+document.querySelectorAll('[data-bpm], [data-swing]').forEach((button) => {
+  const what = 'bpm' in button.dataset ? 'bpm' : 'swing';
+  const fire = () => nudge(what, Number(button.dataset[what]));
   let timer, repeated;
-  const nudge = () => {
-    bpm = Math.min(BPM_RANGE[1], Math.max(BPM_RANGE[0], bpm + Number(button.dataset.bpm)));
-    readout = null;
-    changed();
-  };
   const repeat = (every) => {
     repeated = true;
-    nudge();
+    fire();
     timer = setTimeout(repeat, every, Math.max(40, every * 0.85));
   };
   button.onpointerdown = (event) => {
@@ -175,28 +95,60 @@ document.querySelectorAll('[data-bpm]').forEach((button) => {
   };
   button.onpointerup = button.onpointerleave = button.onpointercancel = () => clearTimeout(timer);
   button.oncontextmenu = (event) => event.preventDefault();
-  button.onclick = (event) => { if (!event.detail || !repeated) nudge(); };
+  button.onclick = (event) => { if (!event.detail || !repeated) fire(); };
+});
+
+// A swipe over a column: 1 per 8dp, up is more, from halfway between two steps.
+document.querySelectorAll('[data-swipe]').forEach((column) => {
+  const what = column.dataset.swipe;
+  const count = (travel) => Math.sign(travel) * Math.floor(Math.abs(travel) / 8 + 0.5);
+  column.onpointerdown = (down) => {
+    if (down.target.closest('button')) return;
+    column.setPointerCapture(down.pointerId);
+    let travel = 0;
+    let y = down.clientY;
+    column.onpointermove = (move) => {
+      const before = count(travel);
+      travel += (y - move.clientY) / scale();
+      y = move.clientY;
+      const steps = count(travel) - before;
+      if (steps) nudge(what, steps);
+    };
+  };
+  column.onlostpointercapture = () => { column.onpointermove = null; };
+});
+
+// Presets: tempo and swing in one tap, the current one lit.
+const presets = [...document.querySelectorAll('[data-preset]')].map((button) => {
+  const [presetBpm, presetSwing] = button.dataset.preset.split(' ').map(Number);
+  button.onclick = () => {
+    bpm = presetBpm;
+    swing = presetSwing;
+    readout = null;
+    changed();
+  };
+  return { button, matches: () => bpm === presetBpm && swing === presetSwing };
 });
 
 // ---- Tuner ----
 
-// BD and SD with TONE in the middle, as in the app's Tuning; CH has no pitch.
-const MIDDLE_HZ = [45, 150];
+// rs-synth's pitch (rsxox_tone_hz): Hz at TONE 0.5, semitones either way. CH has none.
+const CLASSIC = [[45, 7], [150, 5]];
 const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const midi = (track, tone) => 69 + 12 * Math.log2(CLASSIC[track][0] / 440) + CLASSIC[track][1] * (2 * tone - 1);
 
-/** What a track sounds at `tone` (0–1): the nearest note and the cents off it. */
+/** A track's pitch at `tone` (0–1): Hz, nearest note, cents off it. */
 function pitch(track, tone) {
-  const hz = MIDDLE_HZ[track] * 2 ** (2 * tone - 1);
-  const midi = 69 + 12 * Math.log2(hz / 440);
-  const nearest = Math.round(midi);
-  return { hz, note: NOTES[nearest % 12] + (Math.floor(nearest / 12) - 1), cents: (midi - nearest) * 100 };
+  if (!CLASSIC[track]) return;
+  const m = midi(track, tone);
+  const nearest = Math.round(m);
+  return { hz: 440 * 2 ** ((m - 69) / 12), note: NOTES[nearest % 12] + (Math.floor(nearest / 12) - 1), cents: (m - nearest) * 100 };
 }
 
-/** TONE holds on a note within 12 cents of it. */
-function snap(track, value) {
-  if (!MIDDLE_HZ[track]) return value;
-  const { cents } = pitch(track, value / 100);
-  return Math.abs(cents) > 12 ? value : Math.min(100, Math.max(0, value - cents / 24));
+/** TONE (0–100) catches a note within 12 cents and, holding one, keeps it within 30. */
+function snap(track, value, holding) {
+  const { cents } = pitch(track, value / 100) ?? {};
+  return Math.abs(cents) > (holding ? 30 : 12) || cents === undefined ? value : value - cents / (2 * CLASSIC[track][1]);
 }
 
 function drawTuner({ note, cents }) {
@@ -266,21 +218,34 @@ const knobs = [0, 1, 2].map((i) => {
     turn(Number(input.value));
     releaseReadout();
   };
-  // 180dp is the whole range.
+  // 180dp is the whole range. Lifted within 200 ms and 6dp of a note it left, TONE goes back on it.
   label.onpointerdown = (down) => {
     label.setPointerCapture(down.pointerId);
     let value = settings[selected][i];
-    turn(value);
+    let held = false, lastHeld = null, lastHeldAt = 0, leftAt = 0;
+    const send = () => {
+      const out = i === 1 ? snap(selected, value, held) : value;
+      if (out !== value) {
+        lastHeld = out;
+        lastHeldAt = value;
+      } else if (held) {
+        leftAt = performance.now();
+      }
+      held = out !== value;
+      turn(out);
+    };
+    send();
     let { clientX: x, clientY: y } = down;
     label.onpointermove = (move) => {
-      value = Math.min(100, Math.max(0, value + ((move.clientX - x - move.clientY + y) / scale() / 180) * 100));
+      value = clamp(value + ((move.clientX - x - move.clientY + y) / scale() / 180) * 100, [0, 100]);
       ({ clientX: x, clientY: y } = move);
-      turn(i === 1 ? snap(selected, value) : value);
+      send();
     };
-  };
-  label.onlostpointercapture = () => {
-    label.onpointermove = null;
-    releaseReadout();
+    label.onlostpointercapture = () => {
+      label.onpointermove = null;
+      if (!held && lastHeld !== null && performance.now() - leftAt < 200 && (Math.abs(value - lastHeldAt) / 100) * 180 <= 6) turn(lastHeld);
+      releaseReadout();
+    };
   };
   return { label, input, name: label.querySelector('span') };
 });
@@ -363,7 +328,7 @@ function changed() {
 
 function draw() {
   const [label, value] = readout ?? ['', 0];
-  const tuned = label === 'TONE' && MIDDLE_HZ[selected] && pitch(selected, value);
+  const tuned = label === 'TONE' && pitch(selected, value);
   $('.info').hidden = $('.loops').hidden = readout || tempoOpen;
   $('.nudge').hidden = readout || !tempoOpen;
   $('.readout').hidden = !readout;
@@ -375,7 +340,10 @@ function draw() {
   amount.textContent = `${PLAYABLE[selected]} ${tuned ? `${Math.round(tuned.hz)}HZ` : String(Math.round(value * 100)).padStart(3, '0')}`;
   levelBars.forEach((bar, i) => { bar.style.opacity = i < Math.round(value * STEPS) ? 1 : 0.15; });
   $('#tempo').textContent = `${bpm} BPM`;
-  $('.nudge b').textContent = bpm;
+  const [bpmValue, swingValue] = document.querySelectorAll('.column b');
+  bpmValue.textContent = bpm;
+  swingValue.textContent = `${swing}%`;
+  presets.forEach(({ button, matches }) => button.classList.toggle('lit', matches()));
 
   $('#track').textContent = `${PLAYABLE[selected]} / ${TITLES[selected]}`;
   [['#solo', soloed], ['#mute', muted]].forEach(([id, on]) => {
@@ -571,7 +539,7 @@ $('#clear').onclick = () => {
 
 function save() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ pattern, settings, bpm }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ pattern, settings, bpm, swing }));
   } catch {
     // No storage: the beat lives until the page is closed.
   }
@@ -587,6 +555,8 @@ function load(storageKey, isStep, toTrack) {
   if (!valid) return false;
   pattern = data.pattern.map(toTrack);
   ({ settings, bpm } = data);
+  // Saved before the swing: straight.
+  swing = Number.isInteger(data.swing) && data.swing >= SWING_RANGE[0] && data.swing <= SWING_RANGE[1] ? data.swing : DEFAULT_SWING;
   return true;
 }
 

@@ -11,9 +11,9 @@ make -C "$RS_SYNTH_DIR" web
 mkdir -p "$ROOT/wasm"
 cp "$RS_SYNTH_DIR/target/wasm32-unknown-unknown/web/rs_synth.wasm" "$ROOT/wasm/rs_synth.wasm"
 
-# The commit the module was built from; -dirty if rs-synth had uncommitted changes.
+# The commit the module was built from; -dirty if rs-synth had uncommitted changes (untracked files such as docs do not count).
 version="$(git -C "$RS_SYNTH_DIR" rev-parse HEAD)"
-if [ -n "$(git -C "$RS_SYNTH_DIR" status --porcelain)" ]; then
+if [ -n "$(git -C "$RS_SYNTH_DIR" status --porcelain --untracked-files=no)" ]; then
   version="$version-dirty"
 fi
 echo "$version" > "$ROOT/.rs-synth"

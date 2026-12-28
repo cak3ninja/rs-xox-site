@@ -162,10 +162,14 @@
 
 /* Over the whole LCD: the tempo keys, a knob's value or note */
 .nudge, .readout { grid-area: 1 / 1 / 2 / 3; }
-.nudge { grid-template: 1fr 44px / repeat(4, 1fr); }
-#close { grid-area: 1 / 1; width: 44px; height: 44px; }
-.nudge div { grid-area: 1 / 1 / 2 / 5; place-self: center; display: flex; align-items: end; gap: 6px; font-size: 19.2px; line-height: 1.6; }
-.nudge b { font: 57.6px/1 VT323, monospace; }
+.nudge { grid-template-columns: 44px 1fr 1fr 1.2fr; }
+#close { width: 44px; height: 44px; }
+.nudge > div { display: grid; grid-template-rows: 44px 44px 1fr 44px; gap: 6px; font-size: 19.2px; }
+.nudge span { place-self: center; }
+.column { touch-action: none; user-select: none; -webkit-user-select: none; }
+.column b { place-self: center; font: 41.6px/1 VT323, monospace; }
+.presets { grid-template-rows: repeat(4, 44px) !important; align-content: space-between; }
+.lcd-key.lit { background: var(--lcd-ink); color: var(--glass); }
 .readout { grid-template-rows: auto 1fr; gap: 4px; }
 .readout > :first-child { display: flex; justify-content: space-between; padding: 3px 4px; font-size: 32px; }
 .level { display: flex; align-items: end; justify-content: space-around; padding: 4px; }
