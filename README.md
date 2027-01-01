@@ -32,6 +32,5 @@ It keeps the last beat in `localStorage` under `rs-xox-seq-v2` (and still reads 
 
 `img/app-store.svg` is Apple's own badge: use it as is, by the
 [guidelines](https://developer.apple.com/app-store/marketing/guidelines/).
-When the app is on Google Play, replace "Coming soon to Google Play" in the hero with Google's official badge,
-after Apple's and no smaller, and update the FAQ.
+`img/google-play.png` is Google's, with its clear space inside: use it as is too, after Apple's and no smaller.
 If the app's analytics change, update `privacy.html`, its effective date and the FAQ answer about data.

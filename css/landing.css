@@ -70,12 +70,14 @@ main::before {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 20px;
+  gap: 12px;
   margin-top: 36px;
   font-weight: bold;
   color: var(--muted);
 }
 .stores img { display: block; width: auto; height: 48px; }
+/* Google's file has its clear space inside (41 of 250px a side): the badge itself comes out 48px high too */
+.stores .play { height: 71.4px; margin: -11.7px; }
 .legal { width: 100%; font: 12px/1.5 Arial, sans-serif; color: var(--muted); }
 
 .stage {
