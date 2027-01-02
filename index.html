@@ -14,20 +14,24 @@
 </head>
 <body id="top">
 <header>
-  <a class="logo" href="#top"><img src="img/logo.svg" alt="" width="44" height="44">RS-XOX</a>
+  <a class="logo" href="#top"><img src="img/logo.svg" alt="" width="44" height="44"><img class="wordmark" src="img/wordmark.svg" alt="RS-XOX" width="136" height="24"></a>
   <nav>
     <a href="#how">How it works</a>
     <a href="#faq">FAQ</a>
     <a href="#support">Support</a>
   </nav>
 </header>
+<script>
+  // At the very top the header is only its links; scrolled, a solid bar with the logo
+  { const { classList } = document.querySelector('header');
+    (onscroll = () => classList.toggle('top', scrollY < 8))(); }
+</script>
 
 <main>
   <div class="hero">
     <div class="copy">
       <div class="mono">Pocket drum machine</div>
-      <h1>RS-XOX</h1>
-      <p>Drum machine in your pocket</p>
+      <h1><img src="img/wordmark.svg" alt="RS-XOX" width="1440" height="254"></h1>
       <div class="stores">
         <a href="https://apps.apple.com/app/id6845004952"><img src="img/app-store.svg" alt="Download on the App Store" width="144" height="48"></a>
         <a href="https://play.google.com/store/apps/details?id=com.rsxox.android"><img class="play" src="img/google-play.png" alt="Get it on Google Play" width="185" height="71"></a>

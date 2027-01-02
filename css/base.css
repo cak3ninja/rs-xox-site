@@ -12,7 +12,6 @@
   --red: #e43825;
   --paper: #faf5e6;
   --muted: #50493f;
-  --pixel: 400 20px/1.2 "Press Start 2P", monospace;
   --mono: bold 14px "Courier New", monospace;
 
   color: var(--ink);
@@ -60,8 +59,6 @@ header {
 }
 .logo {
   gap: 12px;
-  font: var(--pixel);
-  white-space: nowrap;
 }
 .logo img {
   display: block;
@@ -69,6 +66,8 @@ header {
   height: auto;
   border-radius: 21%;
 }
+/* Down by half the R's leg, so that the letters are centred on the icon */
+.logo .wordmark { width: 136px; border-radius: 0; translate: 0 2px; }
 nav { gap: 36px; font-size: 15px; }
 nav a:hover { text-decoration: underline; }
 
@@ -129,8 +128,9 @@ footer a:hover { text-decoration: underline; }
   :root { scroll-padding-top: 74px; }
   header { padding: 15px 5%; }
   nav a { display: none; }
-  .logo { gap: 8px; font-size: clamp(13px, 4.2vw, 17px); }
+  .logo { gap: 10px; }
   .logo img { width: 36px; }
+  .logo .wordmark { width: clamp(76px, 24vw, 116px); }
   .mono { font-size: 12px; }
   footer { font-size: 14px; }
 }

@@ -1,9 +1,18 @@
 /* Landing page: hero, feature belt, How it works, FAQ. */
 
+/* Header: over the hero, see-through at the top of the page (.top, set in index.html) */
+
+header { height: 86px; transition: background .2s, border-color .2s; }
+.logo { transition: opacity .2s, visibility .2s; }
+.top { background: none; border-color: transparent; }
+.top .logo { opacity: 0; visibility: hidden; }
+
 /* Hero background: sunburst behind the machine, faded towards the copy */
 
 main {
   position: relative;
+  margin-top: -86px;
+  padding-top: 86px;
   isolation: isolate;
   overflow: hidden;
   background: #fff3d9;
@@ -49,21 +58,8 @@ main::before {
   margin: auto;
   padding: 40px 0 56px;
 }
-/* The header's wordmark, as wide as the column: six letters, 1em each */
-.copy { container-type: inline-size; }
-.hero h1 {
-  margin: 28px 0 24px;
-  font: var(--pixel);
-  font-size: 16.4cqw;
-  line-height: 1;
-  white-space: nowrap;
-}
-.copy p {
-  max-width: 22em;
-  font-size: clamp(20px, 1.76vw, 27px);
-  line-height: 1.38;
-  letter-spacing: -.65px;
-}
+.hero h1 { margin: 28px 0 24px; }
+.hero h1 img { display: block; width: 98%; height: auto; }
 
 /* Apple's own badge: at least 40px high, never altered, a quarter of its height clear around it */
 .stores {
@@ -203,6 +199,9 @@ section a:hover { color: var(--red); }
 }
 
 @media (max-width: 820px) {
+  /* No links here, so nothing to leave room for */
+  header { height: 68px; }
+  main { margin-top: -68px; padding-top: 0; }
   main::before {
     background: linear-gradient(#fff3db70, #fff5e0ef 10%, #fff5e0ef 26%, transparent 48%);
   }
@@ -214,7 +213,6 @@ section a:hover { color: var(--red); }
   }
   .hero h1 { margin: 22px 0; }
   .copy { width: 100%; max-width: 540px; }
-  .copy p { font-size: 19px; }
   .stage { left: 0; width: 100%; }
 
   .belt {
