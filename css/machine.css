@@ -22,9 +22,9 @@
   letter-spacing: 1px;
   text-transform: uppercase;
   filter:
-    drop-shadow(-2px 4px 1px #40201155)
-    drop-shadow(-14px 14px 0 #5b311833)
-    drop-shadow(-6px 8px 10px #68321722);
+    drop-shadow(2px 4px 1px #40201155)
+    drop-shadow(14px 14px 0 #5b311833)
+    drop-shadow(6px 8px 10px #68321722);
 }
 
 /* Red case with notched edges and a darker side face */
@@ -35,13 +35,13 @@
   z-index: -1;
   clip-path: polygon(0 3%, 5% 0, 15% 0, 18% 1.6%, 48% 1.6%, 51% 3.6%, 74% 3.6%, 77% 1%, 96% 1%, 100% 3%,
     100% 97%, 96% 100%, 82% 100%, 79% 98.6%, 43% 98.6%, 40% 97%, 22% 97%, 19% 100%, 5% 100%, 0 97%);
-  background: linear-gradient(115deg, #cc412c, #be3626 43%, #b93020 74%, #c53a2a);
-  box-shadow: inset 2px 0 #ff9a52, inset -2px 0 #a1230e;
+  background: linear-gradient(245deg, #cc412c, #be3626 43%, #b93020 74%, #c53a2a);
+  box-shadow: inset -2px 0 #ff9a52, inset 2px 0 #a1230e;
 }
 .machine::before {
   z-index: -2;
   background: linear-gradient(#dc4617, #8d1c09 30%, #c73112 65%, #771a0d);
-  transform: translate(-2.7cqw, 1.8cqw);
+  transform: translate(2.7cqw, 1.8cqw);
 }
 
 /* Screws */
@@ -59,7 +59,7 @@
   height: 6cqw;
   border-radius: 50%;
   background: radial-gradient(#371b12 32%, #ffdf82 36%, #e89c37 68%);
-  box-shadow: -.4cqw .5cqw #8b220b;
+  box-shadow: .4cqw .5cqw #8b220b;
 }
 
 .window {
